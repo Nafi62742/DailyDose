@@ -18,10 +18,10 @@ enum LogStatus {
   missed;
 
   static LogStatus parse(String? v) => switch (v) {
-        'skipped' => LogStatus.skipped,
-        'missed' => LogStatus.missed,
-        _ => LogStatus.taken,
-      };
+    'skipped' => LogStatus.skipped,
+    'missed' => LogStatus.missed,
+    _ => LogStatus.taken,
+  };
 }
 
 /// One entry per scheduled item per day. The document id is deterministic
@@ -57,8 +57,7 @@ class LogModel {
     this.note,
   });
 
-  static String docId(String dateKey, LogType type, String refId, int slot) =>
-      '${dateKey}_${type.name}_${refId}_$slot';
+  static String docId(String dateKey, LogType type, String refId, int slot) => '${dateKey}_${type.name}_${refId}_$slot';
 
   factory LogModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};

@@ -15,9 +15,7 @@ import '../../core/constants/app_constants.dart';
 mixin FirestorePaths {
   FirebaseFirestore get db => FirebaseFirestore.instance;
 
-  DocumentReference<Map<String, dynamic>> familyDoc(String fid) =>
-      db.collection(Col.families).doc(fid);
+  DocumentReference<Map<String, dynamic>> familyDoc(String fid) => db.collection(Col.families).doc(fid);
 
-  CollectionReference<Map<String, dynamic>> familyCol(String fid, String col) =>
-      familyDoc(fid).collection(col);
+  CollectionReference<Map<String, dynamic>> familyCol(String fid, String col) => familyDoc(fid).collection(col);
 }

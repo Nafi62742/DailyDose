@@ -38,13 +38,15 @@ class TodayController extends GetxController {
       return;
     }
     final now = s.now;
-    slots.assignAll(buildSchedule(
-      medicines: s.medicines,
-      meals: s.meals,
-      logs: logs,
-      nowMinutes: now.hour * 60 + now.minute,
-      graceMinutes: s.family.value?.graceMinutes ?? 30,
-    ));
+    slots.assignAll(
+      buildSchedule(
+        medicines: s.medicines,
+        meals: s.meals,
+        logs: logs,
+        nowMinutes: now.hour * 60 + now.minute,
+        graceMinutes: s.family.value?.graceMinutes ?? 30,
+      ),
+    );
   }
 
   List<(DaySection, List<ScheduleSlot>)> get sections => groupBySection(slots);
@@ -53,17 +55,17 @@ class TodayController extends GetxController {
   int get attentionCount => slots.where((x) => x.needsAttention).length;
 
   Future<void> mark(ScheduleSlot slot, LogStatus status) => s.logRepo.mark(
-        fid: s.familyId,
-        dateKey: _boundKey,
-        type: slot.type,
-        refId: slot.refId,
-        refName: slot.title,
-        detail: slot.detail,
-        slotMinutes: slot.minutes,
-        status: status,
-        byUid: s.uid,
-        byName: s.myName.value,
-      );
+    fid: s.familyId,
+    dateKey: _boundKey,
+    type: slot.type,
+    refId: slot.refId,
+    refName: slot.title,
+    detail: slot.detail,
+    slotMinutes: slot.minutes,
+    status: status,
+    byUid: s.uid,
+    byName: s.myName.value,
+  );
 
   Future<void> undo(ScheduleSlot slot) async {
     if (slot.log != null) await s.logRepo.clear(s.familyId, slot.log!.id);

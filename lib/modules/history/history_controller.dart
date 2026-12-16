@@ -50,10 +50,10 @@ class HistoryController extends GetxController {
   }
 
   List<LogModel> get _filtered => switch (filter.value) {
-        HistoryFilter.all => logs,
-        HistoryFilter.medicines => logs.where((l) => l.type == LogType.medicine).toList(),
-        HistoryFilter.meals => logs.where((l) => l.type == LogType.meal).toList(),
-      };
+    HistoryFilter.all => logs,
+    HistoryFilter.medicines => logs.where((l) => l.type == LogType.medicine).toList(),
+    HistoryFilter.meals => logs.where((l) => l.type == LogType.meal).toList(),
+  };
 
   /// Unfiltered — the day screen shows medicines and meals side by side.
   DaySummary? day(String dateKey) {
@@ -70,10 +70,8 @@ class HistoryController extends GetxController {
     return [for (final k in keys) _summarize(k, byDay[k]!)];
   }
 
-  DaySummary _summarize(String key, List<LogModel> l) => DaySummary(
-        key,
-        buildSchedule(medicines: const [], meals: const [], logs: l, nowMinutes: null, graceMinutes: 0),
-      );
+  DaySummary _summarize(String key, List<LogModel> l) =>
+      DaySummary(key, buildSchedule(medicines: const [], meals: const [], logs: l, nowMinutes: null, graceMinutes: 0));
 
   /// Share of logged medicine doses that were taken, over the window.
   double? get medicineAdherence {

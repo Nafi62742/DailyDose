@@ -114,19 +114,19 @@ class AppTheme {
   /// body text one step larger, small labels never below 12, and a little
   /// more line height so Bangla's taller letters don't feel cramped.
   static TextTheme _textTheme(TextTheme t) => t.copyWith(
-        headlineLarge: t.headlineLarge?.copyWith(fontSize: 30, height: 1.25),
-        headlineMedium: t.headlineMedium?.copyWith(fontSize: 26, height: 1.25),
-        headlineSmall: t.headlineSmall?.copyWith(fontSize: 22, height: 1.3),
-        titleLarge: t.titleLarge?.copyWith(fontSize: 20, height: 1.3),
-        titleMedium: t.titleMedium?.copyWith(fontSize: 17, height: 1.35),
-        titleSmall: t.titleSmall?.copyWith(fontSize: 15, height: 1.35),
-        bodyLarge: t.bodyLarge?.copyWith(fontSize: 17, height: 1.45),
-        bodyMedium: t.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
-        bodySmall: t.bodySmall?.copyWith(fontSize: 13, height: 1.4),
-        labelLarge: t.labelLarge?.copyWith(fontSize: 15),
-        labelMedium: t.labelMedium?.copyWith(fontSize: 13),
-        labelSmall: t.labelSmall?.copyWith(fontSize: 12),
-      );
+    headlineLarge: t.headlineLarge?.copyWith(fontSize: 30, height: 1.25),
+    headlineMedium: t.headlineMedium?.copyWith(fontSize: 26, height: 1.25),
+    headlineSmall: t.headlineSmall?.copyWith(fontSize: 22, height: 1.3),
+    titleLarge: t.titleLarge?.copyWith(fontSize: 20, height: 1.3),
+    titleMedium: t.titleMedium?.copyWith(fontSize: 17, height: 1.35),
+    titleSmall: t.titleSmall?.copyWith(fontSize: 15, height: 1.35),
+    bodyLarge: t.bodyLarge?.copyWith(fontSize: 17, height: 1.45),
+    bodyMedium: t.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
+    bodySmall: t.bodySmall?.copyWith(fontSize: 13, height: 1.4),
+    labelLarge: t.labelLarge?.copyWith(fontSize: 15),
+    labelMedium: t.labelMedium?.copyWith(fontSize: 13),
+    labelSmall: t.labelSmall?.copyWith(fontSize: 12),
+  );
 }
 
 /// Status colours shared by the Today and History screens.

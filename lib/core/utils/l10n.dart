@@ -20,7 +20,6 @@ class L10n {
   }
 
   /// `'key'.trParams` with every numeric argument localized.
-  static String tr(String key, Map<String, Object> params) => key.trParams(
-        params.map((k, v) => MapEntry(k, v is num ? n(v) : v.toString())),
-      );
+  static String tr(String key, Map<String, Object> params) =>
+      key.trParams(params.map((k, v) => MapEntry(k, v is num ? n(v) : v.toString())));
 }

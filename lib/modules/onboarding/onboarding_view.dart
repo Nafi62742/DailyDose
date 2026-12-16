@@ -3,7 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../data/models/member_model.dart';
+import '../../core/utils/app_scale.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/avatars.dart';
+import '../../widgets/choice_segments.dart';
+import '../../widgets/feedback.dart';
+import '../../widgets/info_card.dart';
+import '../../widgets/labeled_field.dart';
 import '../../widgets/language_picker.dart';
 import 'onboarding_controller.dart';
 
@@ -14,12 +20,12 @@ class OnboardingView extends GetView<OnboardingController> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Obx(() => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: controller.step.value == 0
-                  ? const _RoleStep(key: ValueKey(0))
-                  : const _FormStep(key: ValueKey(1)),
-            )),
+        child: Obx(
+          () => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: controller.step.value == 0 ? const _RoleStep(key: ValueKey(0)) : const _FormStep(key: ValueKey(1)),
+          ),
+        ),
       ),
     );
   }
@@ -71,32 +77,15 @@ class _RoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Card(
-      color: t.colorScheme.surfaceContainerHigh,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: t.colorScheme.primaryContainer,
-              child: Icon(icon, color: t.colorScheme.onPrimaryContainer),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(body, style: t.textTheme.bodyMedium),
-              ]),
-            ),
-            const Icon(Icons.chevron_right),
-          ]),
-        ),
-      ),
+    final cs = Theme.of(context).colorScheme;
+    return InfoCard(
+      color: cs.surfaceContainerHigh,
+      padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
+      leading: IconAvatar(icon: icon, background: cs.primaryContainer, foreground: cs.onPrimaryContainer, radius: 26),
+      title: title,
+      subtitles: [body],
+      subtitleStyle: Theme.of(context).textTheme.bodyMedium,
+      onTap: onTap,
     );
   }
 }
@@ -113,45 +102,45 @@ class _FormStep extends GetView<OnboardingController> {
       return ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Row(children: [
-            IconButton(onPressed: controller.back, icon: const BackButtonIcon()),
-            const Spacer(),
-            const LanguageToggle(),
-          ]),
-          const SizedBox(height: 8),
-          Text(isPatient ? 'onb_setup_patient'.tr : 'onb_setup_family'.tr,
-              style: t.textTheme.headlineSmall),
-          const SizedBox(height: 24),
-          SegmentedButton<OnboardingMode>(
-            segments: [
-              ButtonSegment(
-                  value: OnboardingMode.create, label: Text('onb_new_family'.tr), icon: const Icon(Icons.add)),
-              ButtonSegment(
-                  value: OnboardingMode.join, label: Text('onb_join_code'.tr), icon: const Icon(Icons.key)),
+          Row(
+            children: [
+              IconButton(onPressed: controller.back, icon: const BackButtonIcon()),
+              const Spacer(),
+              const Flexible(child: LanguageToggle()),
             ],
-            selected: {controller.mode.value},
-            onSelectionChanged: (s) => controller.mode.value = s.first,
+          ),
+          const SizedBox(height: 8),
+          Text(isPatient ? 'onb_setup_patient'.tr : 'onb_setup_family'.tr, style: t.textTheme.headlineSmall),
+          const SizedBox(height: 24),
+          ChoiceSegments<OnboardingMode>(
+            choices: [
+              Choice(OnboardingMode.create, 'onb_new_family'.tr, icon: Icons.add),
+              Choice(OnboardingMode.join, 'onb_join_code'.tr, icon: Icons.key),
+            ],
+            selected: controller.mode.value,
+            onChanged: (m) => controller.mode.value = m,
           ),
           const SizedBox(height: 24),
-          TextField(
+          LabeledField(
+            label: 'onb_your_name'.tr,
             controller: controller.nameCtrl,
+            hint: isPatient ? 'onb_hint_patient'.tr : 'onb_hint_family'.tr,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: 'onb_your_name'.tr,
-              hintText: isPatient ? 'onb_hint_patient'.tr : 'onb_hint_family'.tr,
-            ),
           ),
           if (creating && !isPatient) ...[
             const SizedBox(height: 16),
-            TextField(
+            LabeledField(
+              label: 'onb_patient_name'.tr,
               controller: controller.patientNameCtrl,
+              hint: 'onb_hint_patient'.tr,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(labelText: 'onb_patient_name'.tr, hintText: 'onb_hint_patient'.tr),
             ),
           ],
           if (!creating) ...[
             const SizedBox(height: 16),
-            TextField(
+            LabeledField(
+              label: 'onb_family_code'.tr,
+              helper: 'onb_code_helper'.tr,
               controller: controller.codeCtrl,
               textCapitalization: TextCapitalization.characters,
               maxLength: 6,
@@ -160,18 +149,17 @@ class _FormStep extends GetView<OnboardingController> {
                 TextInputFormatter.withFunction((o, n) => n.copyWith(text: n.text.toUpperCase())),
               ],
               style: t.textTheme.titleLarge?.copyWith(letterSpacing: 6),
-              decoration: InputDecoration(labelText: 'onb_family_code'.tr, helperText: 'onb_code_helper'.tr),
             ),
           ],
-          if (controller.error.value != null) ...[
-            const SizedBox(height: 12),
-            Text(controller.error.value!, style: TextStyle(color: t.colorScheme.error)),
-          ],
+          FormError(controller.error.value),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: controller.busy.value ? null : controller.submit,
             child: controller.busy.value
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? SizedBox.square(
+                    dimension: AppScale.size(context, 20),
+                    child: const CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text(creating ? 'onb_create'.tr : 'onb_join'.tr),
           ),
         ],

@@ -5,6 +5,8 @@ import '../../core/utils/l10n.dart';
 import '../../core/utils/schedule_builder.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/log_model.dart';
+import '../../widgets/feedback.dart';
+import '../../widgets/page_app_bar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/slot_tile.dart';
 import 'history_controller.dart';
@@ -18,10 +20,10 @@ class DayDetailView extends GetView<HistoryController> {
   Widget build(BuildContext context) {
     final key = Get.arguments as String;
     return Scaffold(
-      appBar: AppBar(title: Text(TimeUtils.friendlyDay(key, controller.s.now))),
+      appBar: pageAppBar(context, TimeUtils.friendlyDay(key, controller.s.now)),
       body: Obx(() {
         final day = controller.day(key);
-        if (day == null) return Center(child: Text('hist_nothing'.tr));
+        if (day == null) return EmptyState(message: 'hist_nothing'.tr);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
@@ -33,11 +35,15 @@ class DayDetailView extends GetView<HistoryController> {
                 SectionHeader(
                   title.tr,
                   icon: icon,
-                  trailing: '${L10n.n(day.ofType(type).where((x) => x.state == SlotState.taken).length)}'
+                  trailing:
+                      '${L10n.n(day.ofType(type).where((x) => x.state == SlotState.taken).length)}'
                       '/${L10n.n(day.ofType(type).length)}',
                 ),
                 for (final slot in day.ofType(type))
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: SlotTile(slot: slot)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SlotTile(slot: slot),
+                  ),
               ],
           ],
         );

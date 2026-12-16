@@ -6,24 +6,16 @@ import 'firestore_paths.dart';
 
 /// The family's prescription list.
 class MedicineRepository with FirestorePaths {
-  Stream<List<MedicineModel>> watchAll(String fid) => familyCol(fid, Col.medicines)
-      .orderBy('name')
-      .snapshots()
-      .map((s) => s.docs.map(MedicineModel.fromDoc).toList());
+  Stream<List<MedicineModel>> watchAll(String fid) =>
+      familyCol(fid, Col.medicines).orderBy('name').snapshots().map((s) => s.docs.map(MedicineModel.fromDoc).toList());
 
   Future<void> create(String fid, MedicineModel m, {required String addedBy}) =>
-      familyCol(fid, Col.medicines).add({
-        ...m.toMap(),
-        'createdAt': FieldValue.serverTimestamp(),
-        'addedBy': addedBy,
-      });
+      familyCol(fid, Col.medicines).add({...m.toMap(), 'createdAt': FieldValue.serverTimestamp(), 'addedBy': addedBy});
 
-  Future<void> update(String fid, MedicineModel m) =>
-      familyCol(fid, Col.medicines).doc(m.id).update(m.toMap());
+  Future<void> update(String fid, MedicineModel m) => familyCol(fid, Col.medicines).doc(m.id).update(m.toMap());
 
   Future<void> setActive(String fid, String id, bool active) =>
       familyCol(fid, Col.medicines).doc(id).update({'active': active});
 
-  Future<void> delete(String fid, String id) =>
-      familyCol(fid, Col.medicines).doc(id).delete();
+  Future<void> delete(String fid, String id) => familyCol(fid, Col.medicines).doc(id).delete();
 }

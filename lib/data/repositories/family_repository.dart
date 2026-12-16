@@ -28,8 +28,7 @@ class FamilyRepository with FirestorePaths {
       'patientName': patientName,
       'joinCode': code,
       'graceMinutes': AppConstants.defaultGraceMinutes,
-      if (role == MemberRole.patient)
-        'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+      if (role == MemberRole.patient) 'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
       'createdBy': uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -51,8 +50,7 @@ class FamilyRepository with FirestorePaths {
     required MemberRole role,
     required String lang,
   }) async {
-    final codeDoc =
-        await db.collection(Col.joinCodes).doc(code.trim().toUpperCase()).get();
+    final codeDoc = await db.collection(Col.joinCodes).doc(code.trim().toUpperCase()).get();
     final fid = codeDoc.data()?['familyId'] as String?;
     if (fid == null) return null;
     await familyCol(fid, Col.members).doc(uid).set(_member(memberName, role, lang));
@@ -60,34 +58,30 @@ class FamilyRepository with FirestorePaths {
     return fid;
   }
 
-  Future<void> leaveFamily(String fid, String uid) =>
-      familyCol(fid, Col.members).doc(uid).delete();
+  Future<void> leaveFamily(String fid, String uid) => familyCol(fid, Col.members).doc(uid).delete();
 
   /// Called by the patient's phone on every launch so the server's missed
   /// check follows the patient's real local time (DST, travel).
-  Future<void> updatePatientOffset(String fid) => familyDoc(fid)
-      .update({'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes});
+  Future<void> updatePatientOffset(String fid) =>
+      familyDoc(fid).update({'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes});
 
-  Future<void> updateFamily(String fid, Map<String, dynamic> data) =>
-      familyDoc(fid).update(data);
+  Future<void> updateFamily(String fid, Map<String, dynamic> data) => familyDoc(fid).update(data);
 
-  Stream<FamilyModel> watchFamily(String fid) =>
-      familyDoc(fid).snapshots().map(FamilyModel.fromDoc);
+  Stream<FamilyModel> watchFamily(String fid) => familyDoc(fid).snapshots().map(FamilyModel.fromDoc);
 
-  Stream<List<MemberModel>> watchMembers(String fid) => familyCol(fid, Col.members)
-      .snapshots()
-      .map((s) => s.docs.map(MemberModel.fromDoc).toList());
+  Stream<List<MemberModel>> watchMembers(String fid) =>
+      familyCol(fid, Col.members).snapshots().map((s) => s.docs.map(MemberModel.fromDoc).toList());
 
   Future<void> updateMember(String fid, String uid, Map<String, dynamic> data) =>
       familyCol(fid, Col.members).doc(uid).update(data);
 
   Map<String, dynamic> _member(String name, MemberRole role, String lang) => {
-        'name': name,
-        'role': role.name,
-        'notify': true,
-        'lang': lang,
-        'joinedAt': FieldValue.serverTimestamp(),
-      };
+    'name': name,
+    'role': role.name,
+    'notify': true,
+    'lang': lang,
+    'joinedAt': FieldValue.serverTimestamp(),
+  };
 
   /// 6 characters from an alphabet without look-alikes (0/O, 1/I/L), so the
   /// code is easy to read out over the phone.

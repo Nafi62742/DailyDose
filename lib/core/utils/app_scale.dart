@@ -13,8 +13,7 @@ enum TextSizeOption {
 
   String get key => 'ts_$name';
 
-  static TextSizeOption parse(String? v) =>
-      values.firstWhere((o) => o.name == v, orElse: () => normal);
+  static TextSizeOption parse(String? v) => values.firstWhere((o) => o.name == v, orElse: () => normal);
 }
 
 /// Automatic text scaling for the whole app. Applied once in
@@ -33,8 +32,7 @@ class AppScale {
   static const _minTotal = 0.8, _maxTotal = 2.0;
 
   /// 0.9 on a 350dp phone, 1.0 at 390dp, up to 1.2 on tablets.
-  static double screenFactor(Size size) =>
-      (size.shortestSide / designWidth).clamp(0.9, 1.2);
+  static double screenFactor(Size size) => (size.shortestSide / designWidth).clamp(0.9, 1.2);
 
   static TextScaler scaler(MediaQueryData mq, TextSizeOption option) {
     final system = mq.textScaler.scale(1).clamp(_minSystem, _maxSystem);
@@ -48,6 +46,5 @@ class AppScale {
   /// A size for a box that holds text or sits beside it (progress ring, nav
   /// bar, icon tiles). It grows with the text, but more slowly, so big text
   /// doesn't turn every box into a giant.
-  static double size(BuildContext context, double base) =>
-      base * (1 + (of(context) - 1) * 0.6).clamp(0.9, 1.6);
+  static double size(BuildContext context, double base) => base * (1 + (of(context) - 1) * 0.6).clamp(0.9, 1.6);
 }

@@ -49,10 +49,7 @@ Future<void> main() async {
   Get.put(LogRepository(), permanent: true);
 
   final hasFamily = Get.find<StorageService>().familyId != null;
-  runApp(DailyDoseApp(
-    initialRoute: hasFamily ? AppRoutes.main : AppRoutes.onboarding,
-    locale: lang.locale,
-  ));
+  runApp(DailyDoseApp(initialRoute: hasFamily ? AppRoutes.main : AppRoutes.onboarding, locale: lang.locale));
 }
 
 class DailyDoseApp extends StatelessWidget {
