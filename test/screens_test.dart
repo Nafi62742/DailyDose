@@ -1,0 +1,313 @@
+import 'dart:async';
+
+import 'package:dailydose/app/routes/app_pages.dart';
+import 'package:dailydose/app/routes/app_routes.dart';
+import 'package:dailydose/app/theme/app_theme.dart';
+import 'package:dailydose/app/translations/app_translations.dart';
+import 'package:dailydose/core/services/auth_service.dart';
+import 'package:dailydose/core/services/language_service.dart';
+import 'package:dailydose/core/services/notification_service.dart';
+import 'package:dailydose/core/services/push_service.dart';
+import 'package:dailydose/core/services/storage_service.dart';
+import 'package:dailydose/core/services/text_size_service.dart';
+import 'package:dailydose/core/utils/time_utils.dart';
+import 'package:dailydose/data/models/family_model.dart';
+import 'package:dailydose/data/models/log_model.dart';
+import 'package:dailydose/data/models/meal_model.dart';
+import 'package:dailydose/data/models/medicine_model.dart';
+import 'package:dailydose/data/models/member_model.dart';
+import 'package:dailydose/data/repositories/family_repository.dart';
+import 'package:dailydose/data/repositories/log_repository.dart';
+import 'package:dailydose/data/repositories/meal_repository.dart';
+import 'package:dailydose/data/repositories/medicine_repository.dart';
+import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
+import 'package:dailydose/modules/shell/main_shell_controller.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Opens every screen of the app on a small phone (360×740dp) at each text
+/// size, up to the largest the app allows, in English and Bangla, with long
+/// names everywhere. Fails if anything overflows, or if any text is cut off
+/// (ellipsized, faded or clipped to fewer lines than it needs).
+///
+/// Firebase is replaced by in-memory fakes, so this runs as a normal test.
+
+// ---------------------------------------------------------------- fakes ----
+
+const _fid = 'fam1';
+const _uid = 'me';
+
+final _today = TimeUtils.dateKey(DateTime.now());
+final _yesterday = TimeUtils.dateKey(DateTime.now().subtract(const Duration(days: 1)));
+
+const _medicines = [
+  MedicineModel(
+    id: 'm1',
+    name: 'Metformin Hydrochloride Extended Release',
+    dosage: '500 mg, 1 tablet',
+    times: [8 * 60, 14 * 60, 21 * 60],
+    foodTiming: FoodTiming.after,
+    prescribedBy: 'Dr. Abdur Rahman Chowdhury, Square Hospital Dhaka',
+    notes: 'Take with a full glass of water. Do not crush or chew the tablet.',
+  ),
+  MedicineModel(id: 'm2', name: 'Amlodipine', dosage: '5 mg', times: [9 * 60], foodTiming: FoodTiming.before),
+  MedicineModel(id: 'm3', name: 'Vitamin D3', dosage: '1000 IU', times: [13 * 60], active: false),
+];
+
+const _meals = [
+  MealModel(id: 'b', name: 'Breakfast with tea', timeMinutes: 8 * 60),
+  MealModel(id: 'l', name: 'Lunch', timeMinutes: 13 * 60 + 30),
+  MealModel(id: 'd', name: 'Dinner', timeMinutes: 21 * 60),
+];
+
+LogModel _log(String day, LogType type, String ref, String name, int slot, LogStatus status) => LogModel(
+  id: LogModel.docId(day, type, ref, slot),
+  dateKey: day,
+  type: type,
+  refId: ref,
+  refName: name,
+  slotMinutes: slot,
+  status: status,
+  at: DateTime.now(),
+  byUid: 'other',
+  byName: 'Nasreen Akhter Chowdhury',
+);
+
+final _logs = [
+  _log(_today, LogType.medicine, 'm1', _medicines[0].name, 8 * 60, LogStatus.taken),
+  _log(_today, LogType.meal, 'b', 'Breakfast with tea', 8 * 60, LogStatus.taken),
+  _log(_today, LogType.medicine, 'm2', 'Amlodipine', 9 * 60, LogStatus.missed),
+  _log(_yesterday, LogType.medicine, 'm1', _medicines[0].name, 8 * 60, LogStatus.taken),
+  _log(_yesterday, LogType.medicine, 'm1', _medicines[0].name, 14 * 60, LogStatus.skipped),
+  _log(_yesterday, LogType.medicine, 'm1', _medicines[0].name, 21 * 60, LogStatus.missed),
+  _log(_yesterday, LogType.meal, 'l', 'Lunch', 13 * 60 + 30, LogStatus.taken),
+];
+
+class _FakeFamilyRepo extends FamilyRepository {
+  @override
+  Stream<FamilyModel> watchFamily(String fid) => Stream.value(
+    const FamilyModel(id: _fid, name: 'Family', patientName: 'Nasreen Akhter Chowdhury', joinCode: 'K7MQ2P'),
+  );
+  @override
+  Stream<List<MemberModel>> watchMembers(String fid) => Stream.value(const [
+    MemberModel(uid: _uid, name: 'Nasreen Akhter Chowdhury', role: MemberRole.patient),
+    MemberModel(uid: 'son', name: 'Mohammad Nafiul Ahmed', role: MemberRole.caregiver),
+    MemberModel(uid: 'dau', name: 'Farzana', role: MemberRole.caregiver, notify: false),
+  ]);
+  @override
+  Future<void> updatePatientOffset(String fid) async {}
+  @override
+  Future<void> updateMember(String fid, String uid, Map<String, dynamic> data) async {}
+  @override
+  Future<void> updateFamily(String fid, Map<String, dynamic> data) async {}
+}
+
+class _FakeMedicineRepo extends MedicineRepository {
+  @override
+  Stream<List<MedicineModel>> watchAll(String fid) => Stream.value(_medicines);
+}
+
+class _FakeMealRepo extends MealRepository {
+  @override
+  Stream<List<MealModel>> watchAll(String fid) => Stream.value(_meals);
+}
+
+class _FakeLogRepo extends LogRepository {
+  @override
+  Stream<List<LogModel>> watchDay(String fid, String dateKey) =>
+      Stream.value(_logs.where((l) => l.dateKey == dateKey).toList());
+  @override
+  Stream<List<LogModel>> watchSince(String fid, String fromDateKey) => Stream.value(_logs);
+}
+
+class _FakeAuth extends AuthService {
+  @override
+  String get uid => _uid;
+}
+
+class _FakeNotifications extends NotificationService {
+  @override
+  Future<void> requestPermission() async {}
+  @override
+  Future<void> requestExactAlarms() async {}
+  @override
+  Future<void> rescheduleAll({required List<MedicineModel> medicines, required List<MealModel> meals}) async {}
+  @override
+  Future<void> cancelAll() async {}
+}
+
+class _FakePush extends PushService {
+  @override
+  Future<void> register({required String familyId, required String uid}) async {}
+  @override
+  Future<void> unregister() async {}
+}
+
+Future<void> _setUp(Locale lang, {required bool member}) async {
+  Get.reset();
+  Get.testMode = true;
+  SharedPreferences.setMockInitialValues({
+    if (member) 'family_id': _fid,
+    'member_name': 'Nasreen Akhter Chowdhury',
+    'member_role': 'patient',
+    'language': lang.languageCode,
+  });
+  PackageInfo.setMockInitialValues(
+    appName: 'DailyDose',
+    packageName: 'com.dailydose.dailydose',
+    version: '1.0.0',
+    buildNumber: '1',
+    buildSignature: '',
+  );
+  await Get.putAsync(() => StorageService().init(), permanent: true);
+  Get.put(LanguageService().init(), permanent: true);
+  Get.put(TextSizeService(), permanent: true);
+  Get.put<AuthService>(_FakeAuth(), permanent: true);
+  Get.put<NotificationService>(_FakeNotifications(), permanent: true);
+  Get.put<PushService>(_FakePush(), permanent: true);
+  Get.put<FamilyRepository>(_FakeFamilyRepo(), permanent: true);
+  Get.put<MedicineRepository>(_FakeMedicineRepo(), permanent: true);
+  Get.put<MealRepository>(_FakeMealRepo(), permanent: true);
+  Get.put<LogRepository>(_FakeLogRepo(), permanent: true);
+}
+
+Widget _app(Locale lang, double scale, String initialRoute) => GetMaterialApp(
+  theme: AppTheme.light,
+  translations: AppTranslations(),
+  locale: lang,
+  fallbackLocale: AppTranslations.english,
+  supportedLocales: AppTranslations.supported,
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  getPages: AppPages.pages,
+  initialRoute: initialRoute,
+  // Same place the real app applies its text scale.
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child!,
+  ),
+);
+
+// ------------------------------------------------------------- checking ----
+
+/// Fails on layout overflow and on any text cut short.
+void _expectNothingCut(WidgetTester tester, String screen) {
+  final error = tester.takeException();
+  // Full details (which widget, its constraints) for an overflow.
+  final detail = error is FlutterError ? error.toStringDeep() : '$error';
+  expect(error, isNull, reason: '$screen: $detail');
+  for (final p in tester.allRenderObjects.whereType<RenderParagraph>()) {
+    expect(
+      p.didExceedMaxLines,
+      isFalse,
+      reason: '$screen: text cut off: "${p.text.toPlainText()}" (maxLines ${p.maxLines}, overflow ${p.overflow})',
+    );
+  }
+}
+
+Future<void> _open(WidgetTester tester, String route, {dynamic arguments}) async {
+  unawaited(Get.toNamed(route, arguments: arguments));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _back(WidgetTester tester) async {
+  Get.back();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting();
+  });
+
+  const scales = [0.95, 1.08, 1.38, 1.7, 2.0];
+  final langs = [AppTranslations.english, AppTranslations.bangla];
+
+  for (final lang in langs) {
+    for (final scale in scales) {
+      final tag = '${lang.languageCode} · ${scale}x';
+
+      testWidgets('every screen fits · $tag', (tester) async {
+        tester.view.physicalSize = const Size(360, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _setUp(lang, member: true);
+
+        await tester.pumpWidget(_app(lang, scale, AppRoutes.main));
+        await tester.pumpAndSettle();
+
+        final shell = Get.find<MainShellController>();
+        for (final (i, name) in const [(0, 'Today'), (1, 'Medicines'), (2, 'History'), (3, 'Family')]) {
+          shell.changeTab(i);
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, '$name tab');
+          // Long lists: check the bottom too.
+          await tester.dragFrom(const Offset(180, 330), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, '$name tab (scrolled)');
+        }
+
+        for (final (route, args, name) in [
+          (AppRoutes.medicineDetail, 'm1', 'Medicine page'),
+          (AppRoutes.medicineForm, null, 'Add medicine'),
+          (AppRoutes.medicineForm, _medicines[0], 'Edit medicine'),
+          (AppRoutes.dayDetail, _yesterday, 'Day page'),
+          (AppRoutes.invite, null, 'Invite'),
+          (AppRoutes.members, null, 'Members'),
+          (AppRoutes.mealTimes, null, 'Meal times'),
+          (AppRoutes.notifications, null, 'Notifications'),
+          (AppRoutes.language, null, 'Language'),
+          (AppRoutes.textSize, null, 'Text size'),
+        ]) {
+          await _open(tester, route, arguments: args);
+          _expectNothingCut(tester, name);
+          await tester.dragFrom(const Offset(180, 330), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, '$name (scrolled)');
+          await _back(tester);
+        }
+
+        // Stop the Today tab's minute timer before the test ends.
+        await Get.deleteAll(force: true);
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('onboarding fits · $tag', (tester) async {
+        tester.view.physicalSize = const Size(360, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _setUp(lang, member: false);
+
+        await tester.pumpWidget(_app(lang, scale, AppRoutes.onboarding));
+        await tester.pumpAndSettle();
+        _expectNothingCut(tester, 'Onboarding: who');
+
+        final c = Get.find<OnboardingController>();
+        for (final (role, mode, name) in [
+          (MemberRole.patient, OnboardingMode.create, 'patient, new family'),
+          (MemberRole.caregiver, OnboardingMode.create, 'family, new family'),
+          (MemberRole.caregiver, OnboardingMode.join, 'family, join'),
+        ]) {
+          c.chooseRole(role);
+          c.mode.value = mode;
+          c.error.value = 'That code didn\'t match any family. Check it and try again.';
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, 'Onboarding: $name');
+          await tester.dragFrom(const Offset(180, 330), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, 'Onboarding: $name (scrolled)');
+        }
+        await Get.deleteAll(force: true);
+      });
+    }
+  }
+}

@@ -61,37 +61,44 @@ void main() {
           state: SlotState.upcoming,
         );
 
-        await tester.pumpWidget(MaterialApp(
-          theme: AppTheme.light,
-          home: MediaQuery(
-            data: MediaQueryData(size: const Size(360, 740), textScaler: TextScaler.linear(scale)),
-            child: Scaffold(
-              body: ListView(padding: const EdgeInsets.all(16), children: [
-                SlotTile(slot: late, onTaken: (_) {}),
-                const SizedBox(height: 8),
-                SlotTile(slot: meal, onTaken: (_) {}),
-                SectionHeader('sec_morning'.tr, trailing: '2/3'),
-                TileGroup(children: [
-                  ListTile(
-                    leading: const TileIcon(Icons.translate_rounded),
-                    title: Text('fam_text_size'.tr),
-                    subtitle: Text('fam_notifications_sub'.tr),
-                  ),
-                ]),
-              ]),
-              bottomNavigationBar: AppNavBar(
-                selectedIndex: 0,
-                onSelected: (_) {},
-                items: [
-                  AppNavItem(icon: Icons.today, selectedIcon: Icons.today, label: 'tab_today'.tr, badge: 3),
-                  AppNavItem(icon: Icons.medication, selectedIcon: Icons.medication, label: 'tab_medicines'.tr),
-                  AppNavItem(icon: Icons.history, selectedIcon: Icons.history, label: 'tab_history'.tr),
-                  AppNavItem(icon: Icons.group, selectedIcon: Icons.group, label: 'tab_family'.tr),
-                ],
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: MediaQuery(
+              data: MediaQueryData(size: const Size(360, 740), textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    SlotTile(slot: late, onTaken: (_) {}),
+                    const SizedBox(height: 8),
+                    SlotTile(slot: meal, onTaken: (_) {}),
+                    SectionHeader('sec_morning'.tr, trailing: '2/3'),
+                    TileGroup(
+                      children: [
+                        ListTile(
+                          leading: const TileIcon(Icons.translate_rounded),
+                          title: Text('fam_text_size'.tr),
+                          subtitle: Text('fam_notifications_sub'.tr),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                bottomNavigationBar: AppNavBar(
+                  selectedIndex: 0,
+                  onSelected: (_) {},
+                  items: [
+                    AppNavItem(icon: Icons.today, selectedIcon: Icons.today, label: 'tab_today'.tr, badge: 3),
+                    AppNavItem(icon: Icons.medication, selectedIcon: Icons.medication, label: 'tab_medicines'.tr),
+                    AppNavItem(icon: Icons.history, selectedIcon: Icons.history, label: 'tab_history'.tr),
+                    AppNavItem(icon: Icons.group, selectedIcon: Icons.group, label: 'tab_family'.tr),
+                  ],
+                ),
               ),
             ),
           ),
-        ));
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });

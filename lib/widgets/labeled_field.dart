@@ -55,11 +55,17 @@ class LabeledField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintMaxLines: WrapText.maxLines,
-            helperText: helper,
-            helperMaxLines: WrapText.maxLines,
+            // The counter ("0/6") would sit beside the helper and squeeze it;
+            // the helper is drawn below as normal wrapping text instead.
+            counterText: helper != null ? '' : null,
             errorMaxLines: WrapText.maxLines,
           ),
         ),
+        if (helper != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: WrapText(helper!, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          ),
       ],
     );
   }

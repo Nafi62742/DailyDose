@@ -24,28 +24,26 @@ void main() {
   const breakfast = MealModel(id: 'b', name: 'Breakfast', timeMinutes: 8 * 60);
 
   LogModel log(LogType type, String ref, int slot, LogStatus status, {String name = 'x'}) => LogModel(
-        id: LogModel.docId(day, type, ref, slot),
-        dateKey: day,
-        type: type,
-        refId: ref,
-        refName: name,
-        slotMinutes: slot,
-        status: status,
-      );
+    id: LogModel.docId(day, type, ref, slot),
+    dateKey: day,
+    type: type,
+    refId: ref,
+    refName: name,
+    slotMinutes: slot,
+    status: status,
+  );
 
-  List<ScheduleSlot> build({List<LogModel> logs = const [], int? now, List<MedicineModel>? meds}) =>
-      buildSchedule(
-        medicines: meds ?? [metformin],
-        meals: const [breakfast],
-        logs: logs,
-        nowMinutes: now,
-        graceMinutes: 30,
-      );
+  List<ScheduleSlot> build({List<LogModel> logs = const [], int? now, List<MedicineModel>? meds}) => buildSchedule(
+    medicines: meds ?? [metformin],
+    meals: const [breakfast],
+    logs: logs,
+    nowMinutes: now,
+    graceMinutes: 30,
+  );
 
   test('one slot per dose time plus meals, meal first at the same time', () {
     final slots = build(now: 7 * 60);
-    expect(slots.map((s) => '${s.title}@${s.minutes}'),
-        ['Breakfast@480', 'Metformin@480', 'Metformin@1200']);
+    expect(slots.map((s) => '${s.title}@${s.minutes}'), ['Breakfast@480', 'Metformin@480', 'Metformin@1200']);
     expect(slots[1].detail, '500 mg · After food');
   });
 
@@ -57,11 +55,14 @@ void main() {
   });
 
   test('logs decide the state regardless of time', () {
-    final slots = build(now: 23 * 60, logs: [
-      log(LogType.medicine, 'm1', 480, LogStatus.taken),
-      log(LogType.meal, 'b', 480, LogStatus.skipped),
-      log(LogType.medicine, 'm1', 1200, LogStatus.missed),
-    ]);
+    final slots = build(
+      now: 23 * 60,
+      logs: [
+        log(LogType.medicine, 'm1', 480, LogStatus.taken),
+        log(LogType.meal, 'b', 480, LogStatus.skipped),
+        log(LogType.medicine, 'm1', 1200, LogStatus.missed),
+      ],
+    );
     expect(slots.map((s) => s.state), [SlotState.skipped, SlotState.taken, SlotState.missed]);
     expect(slots.where((s) => s.isDone).length, 2);
     expect(slots.where((s) => s.needsAttention).length, 1);
@@ -73,9 +74,11 @@ void main() {
   });
 
   test('logs for removed medicines still show (history stays truthful)', () {
-    final slots = build(now: 0, meds: [], logs: [
-      log(LogType.medicine, 'gone', 540, LogStatus.taken, name: 'Aspirin'),
-    ]);
+    final slots = build(
+      now: 0,
+      meds: [],
+      logs: [log(LogType.medicine, 'gone', 540, LogStatus.taken, name: 'Aspirin')],
+    );
     expect(slots.map((s) => s.title), ['Breakfast', 'Aspirin']);
   });
 

@@ -12,7 +12,7 @@ import 'notification_service.dart';
 /// the Cloud Functions can push "Mom took her 8 AM Metformin" / "Mom missed
 /// lunch" to everyone else in the family.
 class PushService extends GetxService {
-  final _fcm = FirebaseMessaging.instance;
+  FirebaseMessaging get _fcm => FirebaseMessaging.instance;
   StreamSubscription<String>? _tokenSub;
 
   Future<PushService> init() async {
