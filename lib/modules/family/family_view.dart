@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../app/routes/app_routes.dart';
 import '../../core/utils/l10n.dart';
 import '../../data/models/member_model.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/section_header.dart';
 import 'family_controller.dart';
 
@@ -107,7 +108,9 @@ class FamilyView extends GetView<FamilyController> {
               icon: const Icon(Icons.logout),
               label: Text('fam_leave'.tr),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
+            const Center(child: LogoMark(size: 40)),
+            const SizedBox(height: 8),
             Center(
               child: Text('fam_version'.trParams({'v': controller.version.value}),
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),

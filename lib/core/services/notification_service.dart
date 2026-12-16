@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../app/theme/app_theme.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
 import '../constants/app_constants.dart';
@@ -45,7 +46,7 @@ class NotificationService extends GetxService {
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -136,6 +137,8 @@ class NotificationService extends GetxService {
           android: AndroidNotificationDetails(
             AppConstants.familyChannelId,
             AppConstants.familyChannelName,
+            icon: '@drawable/ic_notification',
+            color: BrandColors.teal,
             importance: Importance.high,
             priority: Priority.high,
           ),
@@ -166,6 +169,8 @@ class NotificationService extends GetxService {
           android: AndroidNotificationDetails(
             AppConstants.reminderChannelId,
             AppConstants.reminderChannelName,
+            icon: '@drawable/ic_notification',
+            color: BrandColors.teal,
             importance: Importance.max,
             priority: Priority.max,
             category: AndroidNotificationCategory.reminder,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../data/models/member_model.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/language_picker.dart';
 import 'onboarding_controller.dart';
 
@@ -35,11 +36,9 @@ class _RoleStep extends GetView<OnboardingController> {
       children: [
         const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageToggle()),
         const SizedBox(height: 16),
-        Icon(Icons.medication_rounded, size: 72, color: t.colorScheme.primary),
+        const Center(child: LogoMark(size: 120)),
         const SizedBox(height: 16),
-        Text('app_name'.tr,
-            textAlign: TextAlign.center,
-            style: t.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const Wordmark(),
         const SizedBox(height: 8),
         Text('onb_tagline'.tr, textAlign: TextAlign.center, style: t.textTheme.bodyLarge),
         const SizedBox(height: 40),
