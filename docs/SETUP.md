@@ -169,6 +169,27 @@ the phone); the push then says "marked by <name>".
 
 ## App icon
 
-Default Flutter icon for now. When the logo is ready, export a 1024×1024
-PNG to `assets/icon/app_icon.png` and follow
-[ICON_DESIGN.md](ICON_DESIGN.md)'s `flutter_launcher_icons` steps.
+The logo is `assets/icon/logo_source.jpg`. Everything else is made from it:
+
+| File | Used for |
+|---|---|
+| `assets/icon/app_icon.png` | Launcher icon (iOS, older Android) |
+| `assets/icon/app_icon_foreground.png` | Android adaptive icon (white background) |
+| `assets/images/logo_mark.png` | Heart mark inside the app (onboarding, Family footer) |
+| `android/.../drawable-*/ic_notification.png` | White status-bar icon for notifications |
+| `android/.../drawable-nodpi/splash_logo.png`, iOS `LaunchImage*` | Splash screen |
+
+App colours come from the logo too (`BrandColors` in `lib/app/theme/app_theme.dart`):
+teal `#13998A` for medicines and the main colour, coral `#F97C62` for meals,
+navy `#1B2A4A` for "Daily" in the wordmark.
+
+After changing `app_icon.png` or `app_icon_foreground.png`, regenerate the
+launcher icons:
+
+```powershell
+dart run flutter_launcher_icons
+```
+
+That tool also edits `ios/Runner.xcodeproj/project.pbxproj`, setting
+`ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` to `AppIcon`.
+Undo that change: the setting must stay `YES`.
