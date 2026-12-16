@@ -9,6 +9,8 @@ import '../../core/services/push_service.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/meal_model.dart';
+import '../../widgets/feedback.dart';
+import '../../widgets/labeled_field.dart';
 import '../shell/session_controller.dart';
 
 /// Backs the Family hub and every sub-screen pushed from it (invite,
@@ -29,15 +31,18 @@ class FamilyController extends GetxController {
 
   bool get myNotify => s.me?.notify ?? true;
 
-  static String graceLabel(int m) => m < 60
-      ? L10n.tr('minutes_short', {'n': m})
-      : L10n.tr('hours_short', {'n': m % 60 == 0 ? m ~/ 60 : m / 60});
+  static String graceLabel(int m) =>
+      m < 60 ? L10n.tr('minutes_short', {'n': m}) : L10n.tr('hours_short', {'n': m % 60 == 0 ? m ~/ 60 : m / 60});
 
   Future<void> copyCode() async {
     final code = s.family.value?.joinCode ?? '';
     await Clipboard.setData(ClipboardData(text: code));
-    Get.snackbar('copied'.tr, 'fam_code_copied'.trParams({'code': code}),
-        snackPosition: SnackPosition.BOTTOM, margin: const EdgeInsets.all(16));
+    Get.snackbar(
+      'copied'.tr,
+      'fam_code_copied'.trParams({'code': code}),
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(16),
+    );
   }
 
   Future<void> setNotify(bool v) => s.familyRepo.updateMember(s.familyId, s.uid, {'notify': v});
@@ -47,19 +52,21 @@ class FamilyController extends GetxController {
     await s.setRemindersEnabled(v);
   }
 
-  Future<void> setGrace(int minutes) =>
-      s.familyRepo.updateFamily(s.familyId, {'graceMinutes': minutes});
+  Future<void> setGrace(int minutes) => s.familyRepo.updateFamily(s.familyId, {'graceMinutes': minutes});
 
   Future<void> editName() async {
     final ctrl = TextEditingController(text: s.myName.value);
-    final ok = await Get.dialog<bool>(AlertDialog(
-      title: Text('fam_edit_name'.tr),
-      content: TextField(controller: ctrl, autofocus: true, textCapitalization: TextCapitalization.words),
-      actions: [
-        TextButton(onPressed: () => Get.back(result: false), child: Text('cancel'.tr)),
-        FilledButton(onPressed: () => Get.back(result: true), child: Text('save'.tr)),
-      ],
-    ));
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        scrollable: true,
+        title: Text('fam_edit_name'.tr),
+        content: TextField(controller: ctrl, autofocus: true, textCapitalization: TextCapitalization.words),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: Text('cancel'.tr)),
+          FilledButton(onPressed: () => Get.back(result: true), child: Text('save'.tr)),
+        ],
+      ),
+    );
     final name = ctrl.text.trim();
     ctrl.dispose();
     if (ok == true && name.isNotEmpty) await s.rename(name);
@@ -68,36 +75,49 @@ class FamilyController extends GetxController {
   Future<void> editMeal(BuildContext context, MealModel? meal) async {
     final nameCtrl = TextEditingController(text: meal?.name ?? '');
     var minutes = meal?.timeMinutes ?? 12 * 60;
-    final result = await Get.dialog<String>(StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: Text(meal == null ? 'fam_add_meal'.tr : 'fam_edit_meal'.tr),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: nameCtrl,
-            autofocus: meal == null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: 'fam_meal_name'.tr),
+    final result = await Get.dialog<String>(
+      StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          // Scrollable so big text or the keyboard never squeeze it.
+          scrollable: true,
+          title: Text(meal == null ? 'fam_add_meal'.tr : 'fam_edit_meal'.tr),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LabeledField(
+                label: 'fam_meal_name'.tr,
+                controller: nameCtrl,
+                autofocus: meal == null,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.schedule),
+                title: Text(TimeUtils.format(minutes)),
+                trailing: Text('change'.tr),
+                onTap: () async {
+                  final p = await showTimePicker(context: ctx, initialTime: TimeUtils.fromMinutes(minutes));
+                  if (p != null) setState(() => minutes = TimeUtils.toMinutes(p));
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule),
-            title: Text(TimeUtils.format(minutes)),
-            trailing: Text('change'.tr),
-            onTap: () async {
-              final p = await showTimePicker(context: ctx, initialTime: TimeUtils.fromMinutes(minutes));
-              if (p != null) setState(() => minutes = TimeUtils.toMinutes(p));
-            },
-          ),
-        ]),
-        actions: [
-          if (meal != null)
-            TextButton(onPressed: () => Get.back(result: 'delete'), child: Text('delete'.tr)),
-          TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
-          FilledButton(onPressed: () => Get.back(result: 'save'), child: Text('save'.tr)),
-        ],
+          actions: [
+            if (meal != null)
+              TextButton(
+                onPressed: () => Get.back(result: 'delete'),
+                child: Text('delete'.tr),
+              ),
+            TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
+            FilledButton(
+              onPressed: () => Get.back(result: 'save'),
+              child: Text('save'.tr),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
     final name = nameCtrl.text.trim();
     nameCtrl.dispose();
     if (result == 'delete' && meal != null) {
@@ -108,15 +128,12 @@ class FamilyController extends GetxController {
   }
 
   Future<void> leave() async {
-    final ok = await Get.dialog<bool>(AlertDialog(
-      title: Text('fam_leave_title'.tr),
-      content: Text('fam_leave_body'.tr),
-      actions: [
-        TextButton(onPressed: () => Get.back(result: false), child: Text('cancel'.tr)),
-        FilledButton(onPressed: () => Get.back(result: true), child: Text('fam_leave_btn'.tr)),
-      ],
-    ));
-    if (ok != true) return;
+    final ok = await confirmDialog(
+      title: 'fam_leave_title'.tr,
+      body: 'fam_leave_body'.tr,
+      confirmLabel: 'fam_leave_btn'.tr,
+    );
+    if (!ok) return;
     await s.familyRepo.leaveFamily(s.familyId, s.uid);
     await Get.find<NotificationService>().cancelAll();
     await Get.find<PushService>().unregister();

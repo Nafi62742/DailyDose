@@ -12,11 +12,11 @@ class LogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/images/logo_mark.png',
-        height: size,
-        filterQuality: FilterQuality.medium,
-        semanticLabel: 'app_name'.tr,
-      );
+    'assets/images/logo_mark.png',
+    height: size,
+    filterQuality: FilterQuality.medium,
+    semanticLabel: 'app_name'.tr,
+  );
 }
 
 /// The app name styled like the logo: "Daily" in navy, "Dose" in teal.
@@ -35,13 +35,25 @@ class Wordmark extends StatelessWidget {
     final daily = dark ? t.colorScheme.onSurface : BrandColors.navy;
 
     if (L10n.isBangla) {
-      return Text('app_name'.tr, textAlign: TextAlign.center, style: base?.copyWith(color: BrandColors.teal));
+      return Text(
+        'app_name'.tr,
+        textAlign: TextAlign.center,
+        style: base?.copyWith(color: BrandColors.teal),
+      );
     }
     return Text.rich(
-      TextSpan(children: [
-        TextSpan(text: 'Daily', style: TextStyle(color: daily)),
-        const TextSpan(text: 'Dose', style: TextStyle(color: BrandColors.teal)),
-      ]),
+      TextSpan(
+        children: [
+          TextSpan(
+            text: 'Daily',
+            style: TextStyle(color: daily),
+          ),
+          const TextSpan(
+            text: 'Dose',
+            style: TextStyle(color: BrandColors.teal),
+          ),
+        ],
+      ),
       textAlign: TextAlign.center,
       style: base,
     );

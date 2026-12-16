@@ -9,8 +9,7 @@ import 'l10n.dart';
 class TimeUtils {
   static int toMinutes(TimeOfDay t) => t.hour * 60 + t.minute;
 
-  static TimeOfDay fromMinutes(int m) =>
-      TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60);
+  static TimeOfDay fromMinutes(int m) => TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60);
 
   static String format(int minutes) {
     final t = fromMinutes(minutes);

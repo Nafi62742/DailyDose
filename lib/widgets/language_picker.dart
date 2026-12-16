@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/services/language_service.dart';
+import 'wrap_text.dart';
 
 const _options = [('en', 'lang_english'), ('bn', 'lang_bangla')];
 
@@ -12,14 +13,15 @@ class LanguageOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = Get.find<LanguageService>();
-    return Obx(() => RadioGroup<String>(
-          groupValue: lang.code.value,
-          onChanged: (v) => v == null ? null : lang.change(v),
-          child: Column(children: [
-            for (final (code, key) in _options)
-              RadioListTile<String>(value: code, title: Text(key.tr)),
-          ]),
-        ));
+    return Obx(
+      () => RadioGroup<String>(
+        groupValue: lang.code.value,
+        onChanged: (v) => v == null ? null : lang.change(v),
+        child: Column(
+          children: [for (final (code, key) in _options) RadioListTile<String>(value: code, title: Text(key.tr))],
+        ),
+      ),
+    );
   }
 }
 
@@ -31,15 +33,17 @@ class LanguageToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = Get.find<LanguageService>();
-    return Obx(() => SegmentedButton<String>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: 'en', label: Text('English')),
-            ButtonSegment(value: 'bn', label: Text('বাংলা')),
-          ],
-          selected: {lang.code.value},
-          onSelectionChanged: (s) => lang.change(s.first),
-        ));
+    return Obx(
+      () => SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: const [
+          ButtonSegment(value: 'en', label: WrapText('English')),
+          ButtonSegment(value: 'bn', label: WrapText('বাংলা')),
+        ],
+        selected: {lang.code.value},
+        onSelectionChanged: (s) => lang.change(s.first),
+      ),
+    );
   }
 }

@@ -29,11 +29,7 @@ class PushService extends GetxService {
   Future<void> register({required String familyId, required String uid}) async {
     try {
       await _fcm.requestPermission(alert: true, badge: true, sound: true);
-      final ref = FirebaseFirestore.instance
-          .collection(Col.families)
-          .doc(familyId)
-          .collection(Col.members)
-          .doc(uid);
+      final ref = FirebaseFirestore.instance.collection(Col.families).doc(familyId).collection(Col.members).doc(uid);
       // onRegistered fires with the token now and again whenever it rotates.
       await _tokenSub?.cancel();
       _tokenSub = _fcm.onRegistered.listen((t) => ref.update({'fcmToken': t}));

@@ -16,9 +16,7 @@ class MedicineDetailController extends GetxController {
 
   /// This medicine's entries, newest first.
   List<LogModel> get logs {
-    final list = history.logs
-        .where((l) => l.type == LogType.medicine && l.refId == id)
-        .toList()
+    final list = history.logs.where((l) => l.type == LogType.medicine && l.refId == id).toList()
       ..sort((a, b) {
         final c = b.dateKey.compareTo(a.dateKey);
         return c != 0 ? c : b.slotMinutes.compareTo(a.slotMinutes);
@@ -26,8 +24,7 @@ class MedicineDetailController extends GetxController {
     return list;
   }
 
-  List<LogModel> get todayLogs =>
-      logs.where((l) => l.dateKey == medicines.s.todayKey).toList();
+  List<LogModel> get todayLogs => logs.where((l) => l.dateKey == medicines.s.todayKey).toList();
 
   double? get adherence {
     final l = logs;

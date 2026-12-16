@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../data/models/member_model.dart';
+import '../../../widgets/avatars.dart';
+import '../../../widgets/page_app_bar.dart';
 import '../../../widgets/section_header.dart';
 import '../family_controller.dart';
 import '../family_view.dart';
@@ -13,7 +15,7 @@ class MembersView extends GetView<FamilyController> {
   Widget build(BuildContext context) {
     final s = controller.s;
     return Scaffold(
-      appBar: AppBar(title: Text('fam_members'.tr)),
+      appBar: pageAppBar(context, 'fam_members'.tr),
       body: Obx(() {
         final members = s.members.sortedForDisplay();
         final patients = members.where((m) => m.role == MemberRole.patient).toList();
@@ -27,17 +29,19 @@ class MembersView extends GetView<FamilyController> {
             ])
               if (group.isNotEmpty) ...[
                 SectionHeader(title.tr, icon: icon),
-                TileGroup(children: [
-                  for (final m in group)
-                    ListTile(
-                      leading: CircleAvatar(child: Text(m.name.isEmpty ? '?' : m.name.characters.first)),
-                      title: Text(m.uid == s.uid ? 'fam_you'.trParams({'name': m.name}) : m.name),
-                      subtitle: Text(m.role.label),
-                      trailing: m.notify
-                          ? const Icon(Icons.notifications_active_outlined)
-                          : const Icon(Icons.notifications_off_outlined),
-                    ),
-                ]),
+                TileGroup(
+                  children: [
+                    for (final m in group)
+                      ListTile(
+                        leading: InitialAvatar(m.name),
+                        title: Text(m.uid == s.uid ? 'fam_you'.trParams({'name': m.name}) : m.name),
+                        subtitle: Text(m.role.label),
+                        trailing: m.notify
+                            ? const Icon(Icons.notifications_active_outlined)
+                            : const Icon(Icons.notifications_off_outlined),
+                      ),
+                  ],
+                ),
               ],
           ],
         );

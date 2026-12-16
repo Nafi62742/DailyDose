@@ -30,8 +30,7 @@ class FamilyModel {
       patientName: d['patientName'] as String? ?? 'Patient',
       joinCode: d['joinCode'] as String? ?? '',
       utcOffsetMinutes: (d['utcOffsetMinutes'] as num?)?.toInt(),
-      graceMinutes:
-          (d['graceMinutes'] as num?)?.toInt() ?? AppConstants.defaultGraceMinutes,
+      graceMinutes: (d['graceMinutes'] as num?)?.toInt() ?? AppConstants.defaultGraceMinutes,
     );
   }
 }

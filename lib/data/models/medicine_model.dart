@@ -8,11 +8,11 @@ enum FoodTiming {
   after;
 
   static FoodTiming parse(String? v) => switch (v) {
-        'before' => FoodTiming.before,
-        'with' => FoodTiming.with_,
-        'after' => FoodTiming.after,
-        _ => FoodTiming.any,
-      };
+    'before' => FoodTiming.before,
+    'with' => FoodTiming.with_,
+    'after' => FoodTiming.after,
+    _ => FoodTiming.any,
+  };
 
   String get value => this == FoodTiming.with_ ? 'with' : name;
 
@@ -50,10 +50,7 @@ class MedicineModel {
 
   factory MedicineModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
-    final times = ((d['times'] as List?) ?? const [])
-        .map((e) => (e as num).toInt())
-        .toList()
-      ..sort();
+    final times = ((d['times'] as List?) ?? const []).map((e) => (e as num).toInt()).toList()..sort();
     return MedicineModel(
       id: doc.id,
       name: d['name'] as String? ?? '',
@@ -68,17 +65,15 @@ class MedicineModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'dosage': dosage,
-        'times': [...times]..sort(),
-        'foodTiming': foodTiming.value,
-        'prescribedBy': prescribedBy,
-        'notes': notes,
-        'active': active,
-      };
+    'name': name,
+    'dosage': dosage,
+    'times': [...times]..sort(),
+    'foodTiming': foodTiming.value,
+    'prescribedBy': prescribedBy,
+    'notes': notes,
+    'active': active,
+  };
 
-  String get subtitle => [
-        if (dosage.isNotEmpty) dosage,
-        if (foodTiming != FoodTiming.any) foodTiming.label,
-      ].join(' · ');
+  String get subtitle =>
+      [if (dosage.isNotEmpty) dosage, if (foodTiming != FoodTiming.any) foodTiming.label].join(' · ');
 }

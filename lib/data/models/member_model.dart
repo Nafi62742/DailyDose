@@ -8,8 +8,7 @@ enum MemberRole {
   /// Family who watch over the patient. Their phones get push updates.
   caregiver;
 
-  static MemberRole parse(String? v) =>
-      v == 'patient' ? MemberRole.patient : MemberRole.caregiver;
+  static MemberRole parse(String? v) => v == 'patient' ? MemberRole.patient : MemberRole.caregiver;
 
   String get label => 'role_$name'.tr;
 }
@@ -25,13 +24,7 @@ class MemberModel {
   /// Language for this member's pushes ('en' / 'bn').
   final String lang;
 
-  const MemberModel({
-    required this.uid,
-    required this.name,
-    required this.role,
-    this.notify = true,
-    this.lang = 'en',
-  });
+  const MemberModel({required this.uid, required this.name, required this.role, this.notify = true, this.lang = 'en'});
 
   factory MemberModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};

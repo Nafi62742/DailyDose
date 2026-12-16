@@ -26,11 +26,7 @@ class AppPages {
       page: () => const OnboardingView(),
       binding: BindingsBuilder(() => Get.lazyPut(() => OnboardingController())),
     ),
-    GetPage(
-      name: AppRoutes.main,
-      page: () => const MainShellView(),
-      binding: MainShellBinding(),
-    ),
+    GetPage(name: AppRoutes.main, page: () => const MainShellView(), binding: MainShellBinding()),
     GetPage(
       name: AppRoutes.medicineForm,
       page: () => const MedicineFormView(),

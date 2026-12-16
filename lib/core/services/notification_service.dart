@@ -22,8 +22,7 @@ class NotificationService extends GetxService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
-      _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   Future<NotificationService> init() async {
     tzdata.initializeTimeZones();
@@ -55,18 +54,22 @@ class NotificationService extends GetxService {
       ),
     );
 
-    await _android?.createNotificationChannel(const AndroidNotificationChannel(
-      AppConstants.reminderChannelId,
-      AppConstants.reminderChannelName,
-      description: 'Reminds the patient to take medicine and eat',
-      importance: Importance.max,
-    ));
-    await _android?.createNotificationChannel(const AndroidNotificationChannel(
-      AppConstants.familyChannelId,
-      AppConstants.familyChannelName,
-      description: 'Updates when the patient takes or misses medicine or meals',
-      importance: Importance.high,
-    ));
+    await _android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        AppConstants.reminderChannelId,
+        AppConstants.reminderChannelName,
+        description: 'Reminds the patient to take medicine and eat',
+        importance: Importance.max,
+      ),
+    );
+    await _android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        AppConstants.familyChannelId,
+        AppConstants.familyChannelName,
+        description: 'Updates when the patient takes or misses medicine or meals',
+        importance: Importance.high,
+      ),
+    );
     return this;
   }
 
@@ -76,10 +79,11 @@ class NotificationService extends GetxService {
     if (Platform.isAndroid) {
       await _android?.requestNotificationsPermission();
     } else if (Platform.isIOS) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(alert: true, badge: true, sound: true);
+      await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
     }
   }
 
@@ -89,17 +93,10 @@ class NotificationService extends GetxService {
     if (!can) await _android?.requestExactAlarmsPermission();
   }
 
-  Future<void> rescheduleAll({
-    required List<MedicineModel> medicines,
-    required List<MealModel> meals,
-  }) async {
+  Future<void> rescheduleAll({required List<MedicineModel> medicines, required List<MealModel> meals}) async {
     await _plugin.cancelAll();
-    final canExact = Platform.isAndroid
-        ? await _android?.canScheduleExactNotifications() ?? false
-        : true;
-    final mode = canExact
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
+    final canExact = Platform.isAndroid ? await _android?.canScheduleExactNotifications() ?? false : true;
+    final mode = canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
 
     for (final m in medicines.where((m) => m.active)) {
       for (final t in m.times) {
@@ -107,9 +104,7 @@ class NotificationService extends GetxService {
           id: _idFor('med:${m.id}:$t'),
           minutes: t,
           title: 'notif_time_for'.trParams({'name': m.name}),
-          body: [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!]
-              .where((s) => s.isNotEmpty)
-              .join(' — '),
+          body: [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!].where((s) => s.isNotEmpty).join(' — '),
           mode: mode,
         );
       }
@@ -130,21 +125,21 @@ class NotificationService extends GetxService {
   /// Show a push that arrived while the app is in the foreground (the OS
   /// only displays FCM notifications itself when the app is backgrounded).
   Future<void> showFamilyUpdate(String? title, String? body) => _plugin.show(
-        id: DateTime.now().millisecondsSinceEpoch ~/ 1000 % 1000000,
-        title: title,
-        body: body,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            AppConstants.familyChannelId,
-            AppConstants.familyChannelName,
-            icon: '@drawable/ic_notification',
-            color: BrandColors.teal,
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
-      );
+    id: DateTime.now().millisecondsSinceEpoch ~/ 1000 % 1000000,
+    title: title,
+    body: body,
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        AppConstants.familyChannelId,
+        AppConstants.familyChannelName,
+        icon: '@drawable/ic_notification',
+        color: BrandColors.teal,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: DarwinNotificationDetails(),
+    ),
+  );
 
   Future<void> _scheduleDaily({
     required int id,

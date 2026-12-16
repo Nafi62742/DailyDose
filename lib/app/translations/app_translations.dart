@@ -92,7 +92,8 @@ class AppTranslations extends Translations {
     // ---- Medicines ----
     'med_title': 'Medicines',
     'med_add': 'Add medicine',
-    'med_empty': 'No medicines yet.\nAdd each prescribed medicine with its daily times — reminders go to the patient\'s phone automatically.',
+    'med_empty':
+        'No medicines yet.\nAdd each prescribed medicine with its daily times — reminders go to the patient\'s phone automatically.',
     'med_active': 'Taking now',
     'med_stopped': 'Stopped',
     'med_stop': 'Stop taking',
@@ -288,13 +289,15 @@ class AppTranslations extends Translations {
     // ---- Medicines ----
     'med_title': 'ওষুধ',
     'med_add': 'ওষুধ যোগ করুন',
-    'med_empty': 'এখনো কোনো ওষুধ নেই।\nপ্রেসক্রিপশনের প্রতিটি ওষুধ দিনের সময়সহ যোগ করুন — রোগীর ফোনে নিজে থেকেই রিমাইন্ডার চলে যাবে।',
+    'med_empty':
+        'এখনো কোনো ওষুধ নেই।\nপ্রেসক্রিপশনের প্রতিটি ওষুধ দিনের সময়সহ যোগ করুন — রোগীর ফোনে নিজে থেকেই রিমাইন্ডার চলে যাবে।',
     'med_active': 'এখন খাচ্ছেন',
     'med_stopped': 'বন্ধ',
     'med_stop': 'খাওয়া বন্ধ করুন',
     'med_resume': 'আবার শুরু করুন',
     'med_delete_title': '@name মুছে ফেলবেন?',
-    'med_delete_body': 'ওষুধটি ও এর রিমাইন্ডার মুছে যাবে। আগের ইতিহাস থাকবে। শুধু থামাতে চাইলে "খাওয়া বন্ধ করুন" ব্যবহার করুন।',
+    'med_delete_body':
+        'ওষুধটি ও এর রিমাইন্ডার মুছে যাবে। আগের ইতিহাস থাকবে। শুধু থামাতে চাইলে "খাওয়া বন্ধ করুন" ব্যবহার করুন।',
     'med_prescribed_by': 'প্রেসক্রাইব করেছেন @name',
     'med_times_a_day': 'দিনে @n বার',
     'med_once_a_day': 'দিনে একবার',

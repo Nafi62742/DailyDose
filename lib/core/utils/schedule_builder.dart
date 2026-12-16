@@ -75,42 +75,48 @@ List<ScheduleSlot> buildSchedule({
   for (final m in medicines.where((m) => m.active)) {
     for (final t in m.times) {
       final log = find(LogType.medicine, m.id, t);
-      slots.add(ScheduleSlot(
-        type: LogType.medicine,
-        refId: m.id,
-        title: m.name,
-        detail: m.subtitle.isEmpty ? null : m.subtitle,
-        minutes: t,
-        log: log,
-        state: stateFor(log, t),
-      ));
+      slots.add(
+        ScheduleSlot(
+          type: LogType.medicine,
+          refId: m.id,
+          title: m.name,
+          detail: m.subtitle.isEmpty ? null : m.subtitle,
+          minutes: t,
+          log: log,
+          state: stateFor(log, t),
+        ),
+      );
     }
   }
   for (final meal in meals) {
     final log = find(LogType.meal, meal.id, meal.timeMinutes);
-    slots.add(ScheduleSlot(
-      type: LogType.meal,
-      refId: meal.id,
-      title: meal.name,
-      minutes: meal.timeMinutes,
-      log: log,
-      state: stateFor(log, meal.timeMinutes),
-    ));
+    slots.add(
+      ScheduleSlot(
+        type: LogType.meal,
+        refId: meal.id,
+        title: meal.name,
+        minutes: meal.timeMinutes,
+        log: log,
+        state: stateFor(log, meal.timeMinutes),
+      ),
+    );
   }
 
   // Logs for items that were since deleted/deactivated still count on the
   // day they happened, so history stays truthful.
   final shown = slots.where((s) => s.log != null).map((s) => s.log!.id).toSet();
   for (final l in logs.where((l) => !shown.contains(l.id))) {
-    slots.add(ScheduleSlot(
-      type: l.type,
-      refId: l.refId,
-      title: l.refName,
-      detail: l.detail,
-      minutes: l.slotMinutes,
-      log: l,
-      state: stateFor(l, l.slotMinutes),
-    ));
+    slots.add(
+      ScheduleSlot(
+        type: l.type,
+        refId: l.refId,
+        title: l.refName,
+        detail: l.detail,
+        minutes: l.slotMinutes,
+        log: l,
+        state: stateFor(l, l.slotMinutes),
+      ),
+    );
   }
 
   // Meals before medicines at the same time ("after food" reads naturally).
@@ -144,7 +150,7 @@ enum DaySection {
 /// Night slots after midnight (e.g. 1 AM) sort before morning by time, so
 /// they're kept together at the end with the rest of the night.
 List<(DaySection, List<ScheduleSlot>)> groupBySection(List<ScheduleSlot> slots) => [
-      for (final s in DaySection.values)
-        if (slots.any((x) => DaySection.of(x.minutes) == s))
-          (s, slots.where((x) => DaySection.of(x.minutes) == s).toList()),
-    ];
+  for (final s in DaySection.values)
+    if (slots.any((x) => DaySection.of(x.minutes) == s))
+      (s, slots.where((x) => DaySection.of(x.minutes) == s).toList()),
+];
