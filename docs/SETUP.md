@@ -12,6 +12,10 @@ Until steps 1–3 below are done, the app **closes immediately when opened**:
 Run every command from the project folder (`I:\Work\DailyDose`). The examples
 use the project ID `dailydose-family`; if yours is different, use yours instead.
 
+> **Setting it up in the website instead?** If the `firebase` command line is
+> logged in to a different Google account, follow
+> [FIREBASE_CONSOLE_SETUP.md](FIREBASE_CONSOLE_SETUP.md) instead of steps 1–5.
+
 ## Checklist
 
 - [ ] 1. Firebase project exists
