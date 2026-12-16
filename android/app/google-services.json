@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "58203757783",
+    "project_id": "dailydose-ccd6e",
+    "storage_bucket": "dailydose-ccd6e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:58203757783:android:4903150e665551f6c0e492",
+        "android_client_info": {
+          "package_name": "com.dailydose.dailydose"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkSGylNMiQhyXGK4haEZwaoR9NanQ22Io"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
