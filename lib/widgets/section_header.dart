@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/app_scale.dart';
+
 import '../core/utils/schedule_builder.dart';
 
 const sectionIcons = {
@@ -82,11 +84,12 @@ class TileIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? Theme.of(context).colorScheme.primary;
+    final box = AppScale.size(context, 38);
     return Container(
-      width: 38,
-      height: 38,
+      width: box,
+      height: box,
       decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-      child: Icon(icon, color: c, size: 22),
+      child: Icon(icon, color: c, size: box * 0.58),
     );
   }
 }
