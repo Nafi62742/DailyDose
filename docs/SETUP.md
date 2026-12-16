@@ -119,10 +119,13 @@ Cloud APIs. Answer **yes**.
 ## 6. Build the APK
 
 ```powershell
-flutter build apk --release
+powershell -ExecutionPolicy Bypass -File tool\build_apk.ps1
 ```
 
-The file is at `build\app\outputs\flutter-apk\app-release.apk`.
+This runs `flutter build apk --release`, then copies the result to
+`build\apk\DailyDose_<date>_<time>.apk` (e.g. `DailyDose_2026-12-17_02-23.apk`),
+so every build you share has its own name. Add `-SkipBuild` to only rename
+the last build.
 
 It's signed with the debug key. That's fine for installing straight onto the
 family's phones, but not for the Play Store, which needs its own signing key
