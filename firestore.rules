@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Every phone signs in anonymously. A phone can read/write a family's data
+// only once it has a member doc there, which it gets by knowing the join
+// code (joinCodes/{CODE} → familyId; family ids themselves are random).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(fid) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid));
+    }
+
+    // Look up a code by its exact value; codes can't be listed.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['familyId']);
+    }
+
+    match /families/{fid} {
+      allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid;
+      allow read, update: if isMember(fid);
+
+      match /members/{uid} {
+        allow read: if isMember(fid);
+        // Joining: you may only create/remove your own member doc.
+        // existsAfter: the creator's member doc is written in the same batch
+        // as the family doc itself.
+        allow create, delete: if signedIn() && uid == request.auth.uid
+          && existsAfter(/databases/$(database)/documents/families/$(fid));
+        allow update: if signedIn() && uid == request.auth.uid;
+      }
+
+      match /medicines/{id} {
+        allow read, write: if isMember(fid);
+      }
+
+      match /meals/{id} {
+        // Creator seeds default meals in the same batch that creates the
+        // family and their member doc, so allow the creator too.
+        allow read, write: if isMember(fid)
+          || (signedIn() && getAfter(/databases/$(database)/documents/families/$(fid)).data.createdBy == request.auth.uid);
+      }
+
+      match /logs/{id} {
+        allow read, write: if isMember(fid);
+      }
+    }
+  }
+}

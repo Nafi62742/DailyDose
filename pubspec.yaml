@@ -1,0 +1,32 @@
+name: dailydose
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  cloud_firestore: ^7.3.0
+  firebase_auth: ^7.2.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_local_notifications: ^23.2.0
+  get: ^4.7.3
+  intl: ^0.20.2
+  package_info_plus: ^10.2.2
+  permission_handler: ^13.1.1
+  shared_preferences: ^2.5.6
+  timezone: ^0.11.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

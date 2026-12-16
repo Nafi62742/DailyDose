@@ -121,3 +121,14 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+
+# IDE
+.idea/
+*.iml
+
+# Cloud Functions
+functions/node_modules/
+
+# Firebase local
+.firebase/
+*.local

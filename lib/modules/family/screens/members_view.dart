@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../data/models/member_model.dart';
+import '../../../widgets/section_header.dart';
+import '../family_controller.dart';
+import '../family_view.dart';
+
+class MembersView extends GetView<FamilyController> {
+  const MembersView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = controller.s;
+    return Scaffold(
+      appBar: AppBar(title: Text('fam_members'.tr)),
+      body: Obx(() {
+        final members = s.members.sortedForDisplay();
+        final patients = members.where((m) => m.role == MemberRole.patient).toList();
+        final family = members.where((m) => m.role != MemberRole.patient).toList();
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            for (final (title, icon, group) in [
+              ('role_patient', Icons.favorite_rounded, patients),
+              ('role_caregiver', Icons.family_restroom_rounded, family),
+            ])
+              if (group.isNotEmpty) ...[
+                SectionHeader(title.tr, icon: icon),
+                TileGroup(children: [
+                  for (final m in group)
+                    ListTile(
+                      leading: CircleAvatar(child: Text(m.name.isEmpty ? '?' : m.name.characters.first)),
+                      title: Text(m.uid == s.uid ? 'fam_you'.trParams({'name': m.name}) : m.name),
+                      subtitle: Text(m.role.label),
+                      trailing: m.notify
+                          ? const Icon(Icons.notifications_active_outlined)
+                          : const Icon(Icons.notifications_off_outlined),
+                    ),
+                ]),
+              ],
+          ],
+        );
+      }),
+    );
+  }
+}

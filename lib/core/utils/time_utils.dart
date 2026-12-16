@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+
+import 'l10n.dart';
+
+/// Helpers for the minutes-since-midnight ints the app stores for every
+/// scheduled time, and for the `yyyy-MM-dd` day keys logs are grouped by.
+class TimeUtils {
+  static int toMinutes(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  static TimeOfDay fromMinutes(int m) =>
+      TimeOfDay(hour: (m ~/ 60) % 24, minute: m % 60);
+
+  static String format(int minutes) {
+    final t = fromMinutes(minutes);
+    return DateFormat.jm(L10n.intlLocale).format(DateTime(2000, 1, 1, t.hour, t.minute));
+  }
+
+  static String dateKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  static DateTime parseDateKey(String key) => DateFormat('yyyy-MM-dd').parse(key);
+
+  static String friendlyDay(String key, DateTime today) {
+    final d = parseDateKey(key);
+    final t = DateTime(today.year, today.month, today.day);
+    final diff = t.difference(d).inDays;
+    if (diff == 0) return 'today'.tr;
+    if (diff == 1) return 'yesterday'.tr;
+    return DateFormat('EEE, d MMM', L10n.intlLocale).format(d);
+  }
+
+  static String clock(DateTime d) => DateFormat.jm(L10n.intlLocale).format(d);
+
+  static String longDate(DateTime d) => DateFormat('EEEE, d MMMM', L10n.intlLocale).format(d);
+
+  /// The wall-clock time in the patient's timezone. Every device in the
+  /// family uses this (not its own local time) to decide what "today" is,
+  /// so a son abroad sees the same day's checklist as his mother.
+  static DateTime familyNow(int? utcOffsetMinutes) {
+    if (utcOffsetMinutes == null) return DateTime.now();
+    final utc = DateTime.now().toUtc().add(Duration(minutes: utcOffsetMinutes));
+    // Re-wrap as a "local" DateTime with the same wall-clock fields.
+    return DateTime(utc.year, utc.month, utc.day, utc.hour, utc.minute, utc.second);
+  }
+}

@@ -1,0 +1,191 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:get/get.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../data/models/meal_model.dart';
+import '../../data/models/medicine_model.dart';
+import '../constants/app_constants.dart';
+import '../utils/time_utils.dart';
+
+/// Local, offline reminders on the patient's phone ("Time for Metformin"),
+/// plus rendering of family pushes that arrive while the app is open.
+///
+/// Reminders repeat daily via `matchDateTimeComponents: time`, so they keep
+/// firing without the app or the network. They're rebuilt from scratch
+/// whenever the medicine list or meal times change.
+class NotificationService extends GetxService {
+  final _plugin = FlutterLocalNotificationsPlugin();
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  Future<NotificationService> init() async {
+    tzdata.initializeTimeZones();
+    // No native timezone plugin: approximate the zone from the current
+    // offset. Etc/GMT signs are inverted (Etc/GMT-6 is UTC+6).
+    final offset = DateTime.now().timeZoneOffset;
+    if (offset.inMinutes % 60 == 0) {
+      final h = offset.inHours;
+      final name = h == 0 ? 'Etc/UTC' : 'Etc/GMT${h > 0 ? '-' : '+'}${h.abs()}';
+      tz.setLocalLocation(tz.getLocation(name));
+    } else {
+      // Half-hour zones (e.g. India): find any zone with this exact offset.
+      for (final l in tz.timeZoneDatabase.locations.values) {
+        if (l.currentTimeZone.offset == offset) {
+          tz.setLocalLocation(l);
+          break;
+        }
+      }
+    }
+
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+
+    await _android?.createNotificationChannel(const AndroidNotificationChannel(
+      AppConstants.reminderChannelId,
+      AppConstants.reminderChannelName,
+      description: 'Reminds the patient to take medicine and eat',
+      importance: Importance.max,
+    ));
+    await _android?.createNotificationChannel(const AndroidNotificationChannel(
+      AppConstants.familyChannelId,
+      AppConstants.familyChannelName,
+      description: 'Updates when the patient takes or misses medicine or meals',
+      importance: Importance.high,
+    ));
+    return this;
+  }
+
+  /// Notification permission (Android 13+ / iOS). Exact alarms are asked
+  /// for separately, only on the patient's phone, where they matter.
+  Future<void> requestPermission() async {
+    if (Platform.isAndroid) {
+      await _android?.requestNotificationsPermission();
+    } else if (Platform.isIOS) {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    }
+  }
+
+  Future<void> requestExactAlarms() async {
+    if (!Platform.isAndroid) return;
+    final can = await _android?.canScheduleExactNotifications() ?? true;
+    if (!can) await _android?.requestExactAlarmsPermission();
+  }
+
+  Future<void> rescheduleAll({
+    required List<MedicineModel> medicines,
+    required List<MealModel> meals,
+  }) async {
+    await _plugin.cancelAll();
+    final canExact = Platform.isAndroid
+        ? await _android?.canScheduleExactNotifications() ?? false
+        : true;
+    final mode = canExact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
+    for (final m in medicines.where((m) => m.active)) {
+      for (final t in m.times) {
+        await _scheduleDaily(
+          id: _idFor('med:${m.id}:$t'),
+          minutes: t,
+          title: 'notif_time_for'.trParams({'name': m.name}),
+          body: [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!]
+              .where((s) => s.isNotEmpty)
+              .join(' — '),
+          mode: mode,
+        );
+      }
+    }
+    for (final meal in meals) {
+      await _scheduleDaily(
+        id: _idFor('meal:${meal.id}'),
+        minutes: meal.timeMinutes,
+        title: 'notif_meal_time'.trParams({'name': meal.name}),
+        body: 'notif_meal_body'.tr,
+        mode: mode,
+      );
+    }
+  }
+
+  Future<void> cancelAll() => _plugin.cancelAll();
+
+  /// Show a push that arrived while the app is in the foreground (the OS
+  /// only displays FCM notifications itself when the app is backgrounded).
+  Future<void> showFamilyUpdate(String? title, String? body) => _plugin.show(
+        id: DateTime.now().millisecondsSinceEpoch ~/ 1000 % 1000000,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            AppConstants.familyChannelId,
+            AppConstants.familyChannelName,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+      );
+
+  Future<void> _scheduleDaily({
+    required int id,
+    required int minutes,
+    required String title,
+    required String body,
+    required AndroidScheduleMode mode,
+  }) async {
+    final now = tz.TZDateTime.now(tz.local);
+    final t = TimeUtils.fromMinutes(minutes);
+    var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, t.hour, t.minute);
+    if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: when,
+        title: title,
+        body: body,
+        androidScheduleMode: mode,
+        matchDateTimeComponents: DateTimeComponents.time,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            AppConstants.reminderChannelId,
+            AppConstants.reminderChannelName,
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.reminder,
+          ),
+          iOS: DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Failed to schedule reminder $id: $e');
+    }
+  }
+
+  /// Stable 31-bit id from a string key (Dart's String.hashCode is not
+  /// guaranteed stable across runs, so use FNV-1a).
+  static int _idFor(String key) {
+    var h = 0x811c9dc5;
+    for (final c in key.codeUnits) {
+      h ^= c;
+      h = (h * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h & 0x7FFFFFFF;
+  }
+}

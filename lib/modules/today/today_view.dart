@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../app/routes/app_routes.dart';
+import '../../core/utils/l10n.dart';
+import '../../core/utils/time_utils.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/slot_tile.dart';
+import 'today_controller.dart';
+
+class TodayView extends GetView<TodayController> {
+  const TodayView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final s = controller.s;
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Obx(() {
+          final slots = controller.slots;
+          final loading = !s.medicinesLoaded.value || !s.mealsLoaded.value;
+          final greeting = s.isPatient
+              ? 'today_hi'.trParams({'name': s.myName.value})
+              : 'today_patient_day'.trParams({'name': s.patientName});
+
+          return CustomScrollView(slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(TimeUtils.longDate(s.now),
+                      style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary)),
+                  const SizedBox(height: 4),
+                  Text(greeting, style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: _ProgressCard(
+                  done: controller.doneCount,
+                  total: slots.length,
+                  attention: controller.attentionCount,
+                ),
+              ),
+            ),
+            if (loading)
+              const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+            else if (slots.isEmpty)
+              SliverFillRemaining(hasScrollBody: false, child: _Empty())
+            else
+              for (final (section, items) in controller.sections) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SectionHeader(
+                      section.key.tr,
+                      icon: sectionIcons[section],
+                      trailing: '${L10n.n(items.where((x) => x.isDone).length)}/${L10n.n(items.length)}',
+                      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.separated(
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) => SlotTile(
+                      slot: items[i],
+                      onTaken: (status) => controller.mark(items[i], status),
+                      onUndo: () => controller.undo(items[i]),
+                    ),
+                  ),
+                ),
+              ],
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ]);
+        }),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.medication_outlined, size: 56),
+          const SizedBox(height: 12),
+          Text('today_nothing'.tr),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => Get.toNamed(AppRoutes.medicineForm),
+            icon: const Icon(Icons.add),
+            label: Text('today_add_medicine'.tr),
+          ),
+        ]),
+      );
+}
+
+class _ProgressCard extends StatelessWidget {
+  final int done;
+  final int total;
+  final int attention;
+  const _ProgressCard({required this.done, required this.total, required this.attention});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final pct = total == 0 ? 0.0 : done / total;
+    final on = t.colorScheme.onPrimaryContainer;
+    return Card(
+      color: t.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: Stack(fit: StackFit.expand, children: [
+              CircularProgressIndicator(
+                value: pct,
+                strokeWidth: 7,
+                strokeCap: StrokeCap.round,
+                backgroundColor: on.withValues(alpha: 0.12),
+              ),
+              Center(
+                child: Text('${L10n.n((pct * 100).round())}%',
+                    style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(L10n.tr('today_done_of', {'done': done, 'total': total}),
+                  style: t.textTheme.titleLarge?.copyWith(color: on, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(
+                attention > 0
+                    ? L10n.tr('today_attention', {'n': attention})
+                    : total > 0 && done == total
+                        ? 'today_all_done'.tr
+                        : 'today_on_track'.tr,
+                style: t.textTheme.bodyMedium?.copyWith(color: on),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}

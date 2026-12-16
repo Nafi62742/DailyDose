@@ -1,0 +1,117 @@
+# DailyDose — Architecture
+
+Same structure and conventions as the earlier reminder app
+([ARCHITECTURE.md](ARCHITECTURE.md)): GetX for state/DI/routing,
+`app/ core/ data/ modules/ widgets/` layers, services registered with
+`Get.putAsync` before `runApp`, one shell route with an `IndexedStack` of
+four tabs. The big difference: **it is not offline-only.** The whole point
+is that one phone's actions reach other phones, so shared data lives in
+Firestore and pushes go through FCM + Cloud Functions.
+
+## What lives where
+
+| Data | Where | Why |
+|---|---|---|
+| Which family + role this phone has | `SharedPreferences` (`StorageService`) | Per-device |
+| Family, members, medicines, meal times, daily logs | Firestore `families/{fid}/…` | Shared, live |
+| Medicine/meal reminders | `flutter_local_notifications` on the **patient's** phone | Must ring offline |
+| "Mom took / skipped / missed…" | FCM pushes from Cloud Functions | Cross-device |
+
+Firestore layout is documented in `lib/data/repositories/firestore_paths.dart`.
+As in the reminder app, there is one repository per data type:
+`FamilyRepository` (family doc, join codes, members), `MedicineRepository`,
+`MealRepository`, `LogRepository`. All are permanent singletons put in
+`main()`; `SessionController` holds them for the tabs.
+
+## Screens
+
+```
+modules/
+├── onboarding/          role → create / join (language toggle on top)
+├── shell/               SessionController (live family state) + AppNavBar shell
+├── today/               checklist grouped Morning / Afternoon / Evening / Night
+├── medicines/           list (Taking now / Stopped) → detail → add/edit form
+├── history/             14-day list, All/Medicines/Meals filter → day detail
+└── family/              hub (profile, Family, Settings groups)
+    └── screens/         invite · members · meal times · notifications · language
+```
+
+Sub-screens reuse their tab's controller (already alive in the shell), so
+only the medicine form and detail have bindings of their own. The medicine
+detail reads the History tab's 14-day logs instead of running its own query.
+
+## Localization (English + Bangla)
+
+- GetX translations: every string is a key in
+  `lib/app/translations/app_translations.dart` (`'key'.tr`,
+  `'key'.trParams({...})`). `test/translations_test.dart` fails if a key
+  or `@placeholder` exists in one language but not the other.
+- `L10n.n()` / `L10n.tr()` write numbers in Bangla digits (৫/৭) when the
+  phone is in Bangla; dates and times use intl's `bn` locale.
+- The language is **per phone** (`LanguageService`, saved in prefs,
+  defaulting to the phone's language), switchable on the onboarding screen
+  and under Family → Language.
+- Each member doc stores `lang`; the Cloud Functions group recipients by
+  language and send each group its own text (`functions/messages.js`).
+  Local reminders are rebuilt in the new language when it changes.
+- Default meal names are seeded in the family creator's language. Medicine
+  and meal names are whatever the family typed — they aren't translated.
+
+## Navigation bar
+
+`widgets/app_nav_bar.dart` — a floating, rounded bar (72 dp tall, large
+touch targets). The selected tab expands into a tinted capsule with its icon
+and label. The others show an icon and a small label. Today shows a red badge
+counting late or missed items. Taps give a light haptic.
+
+## The three notification paths
+
+| Path | Who gets it | Trigger | Channel |
+|---|---|---|---|
+| Local reminder "Time for Metformin" | Patient only | Daily repeating `zonedSchedule` | `dose_reminders_v1` |
+| Update "✅ Mom took Metformin" | Everyone except whoever marked it | `onLogWritten` Firestore trigger | `family_updates` |
+| Alert "⚠️ Mom hasn't taken…" | Everyone, patient included | `checkMissed`, every 15 min | `family_updates` |
+
+- `family_updates` is set on the server's Android payload *and* created by
+  the app — keep the two in sync (`AppConstants.familyChannelId`).
+- While the app is foregrounded the OS doesn't show FCM notifications, so
+  `PushService` re-renders them through `NotificationService.showFamilyUpdate`.
+- Android caches a channel's importance by id; bump the `_v1` suffix to
+  change importance later.
+
+## Key design decisions
+
+- **Deterministic log ids** (`{date}_{type}_{refId}_{slotMinutes}`).
+  Marking twice overwrites; the server's missed check is one `create()` that
+  fails if any entry exists — idempotent across runs with no extra reads.
+  Marking *Taken* after a *missed* alert overwrites it and the push says
+  "(late)".
+- **Patient's timezone is the family's clock.** The patient's phone writes
+  `utcOffsetMinutes` to the family doc on each launch; every phone uses it
+  (`TimeUtils.familyNow`) to decide what "today" is, and so does the server.
+  A son in another country sees Mom's day, not his own.
+- **Reminders follow the shared data.** `SessionController` on the patient's
+  phone watches medicines and meals and rebuilds all local alarms (debounced)
+  whenever anyone changes them.
+- **History is built from logs only**, so past days show what happened, not
+  today's medicine list projected backwards. Deleted medicines still appear
+  on the days they were logged.
+- **Anonymous auth + join codes.** No passwords for an elderly user. Codes
+  use an alphabet without look-alikes so they're easy to read over a call.
+  Security rules allow a phone to create its own member doc in a family it
+  knows the id of; ids are only discoverable via the code.
+- **Missed-check lookback (60 min).** The server only flags slots whose
+  deadline passed within the last hour, and skips doses of a medicine added
+  after that dose's time today — so adding a medicine mid-day doesn't
+  produce a burst of stale "missed" alerts.
+
+## Not done yet / ideas
+
+- "Taken" action buttons on the reminder notification itself (needs a
+  background isolate with Firebase init).
+- Refill tracking (pill count, "running low" alert).
+- Bangla text is only as good as a non-native first pass — have someone
+  in the family read through `app_translations.dart`.
+- Per-medicine start/end dates (courses like antibiotics).
+- Timezones with DST changes between patient launches are approximate
+  until the patient's phone next opens the app.

@@ -1,0 +1,23 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../core/constants/app_constants.dart';
+
+/// Firestore layout shared by every repository:
+///
+/// ```
+/// joinCodes/{CODE}                  { familyId }
+/// families/{fid}                    { name, patientName, joinCode, utcOffsetMinutes, graceMinutes }
+///   members/{uid}                   { name, role, notify, lang, fcmToken }
+///   medicines/{id}                  { name, dosage, times[], foodTiming, prescribedBy, notes, active }
+///   meals/{id}                      { name, timeMinutes }
+///   logs/{date_type_ref_slot}       { dateKey, type, refId, refName, slotMinutes, status, at, byUid, byName }
+/// ```
+mixin FirestorePaths {
+  FirebaseFirestore get db => FirebaseFirestore.instance;
+
+  DocumentReference<Map<String, dynamic>> familyDoc(String fid) =>
+      db.collection(Col.families).doc(fid);
+
+  CollectionReference<Map<String, dynamic>> familyCol(String fid, String col) =>
+      familyDoc(fid).collection(col);
+}
