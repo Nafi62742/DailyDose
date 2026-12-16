@@ -1,57 +1,149 @@
 # DailyDose — Setup
 
-DailyDose needs a Firebase project: Firestore holds the family's shared
-data, Anonymous Auth identifies each phone, Cloud Messaging delivers pushes,
-and two Cloud Functions decide *when* to push. Steps 1–4 are one-time.
+DailyDose needs a Firebase project. Each part has one job:
+- **Firestore** holds the family's shared data.
+- **Anonymous Auth** gives each phone an identity.
+- **Cloud Messaging** delivers the pushes.
+- **Two Cloud Functions** decide *when* to push.
+
+Until steps 1–3 below are done, the app **closes immediately when opened**:
+`lib/firebase_options.dart` is a placeholder that throws at launch.
+
+Run every command from the project folder (`I:\Work\DailyDose`). The examples
+use the project ID `dailydose-family`; if yours is different, use yours instead.
+
+## Checklist
+
+- [ ] 1. Firebase project exists
+- [ ] 2. Anonymous sign-in and Firestore are turned on
+- [ ] 3. App connected (`flutterfire configure`)
+- [ ] 4. Security rules deployed
+- [ ] 5. *(optional for now)* Blaze plan + Cloud Functions deployed
+- [ ] 6. APK built
+- [ ] 7. APK uploaded and installed on the phones
+- [ ] 8. Config committed (I can do this)
 
 ## 1. Create the Firebase project
 
-1. <https://console.firebase.google.com> → **Add project** (e.g. `dailydose`).
-2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
-3. **Build → Firestore Database → Create database** (production mode, pick a
-   region near the family).
-4. **Upgrade to the Blaze (pay-as-you-go) plan.** Cloud Functions require it.
-   A single family stays far inside the free quota (the missed-dose check
-   runs 96 times a day); set a small budget alert to be safe.
+First check whether it already exists. An earlier attempt to create
+`dailydose-family` from the command line was stopped partway, so it may have
+been created anyway:
 
-## 2. Connect the app
+```powershell
+firebase login:list
+```
+```powershell
+firebase projects:list
+```
+
+- **`dailydose-family` is listed:** use it and go on to step 2.
+- **It isn't listed:** open <https://console.firebase.google.com> and click
+  **Add project**, then name it **DailyDose**. Google Analytics isn't needed.
+  Write down the **project ID** the console shows (e.g. `dailydose-xxxxx`).
+
+## 2. Turn on sign-in and the database
+
+In the Firebase console, inside the project:
+
+1. **Build → Authentication → Get started → Sign-in method → Anonymous**,
+   then **Enable** and **Save**.
+2. **Build → Firestore Database → Create database**.
+   - Mode: **production mode**. The app's own rules replace the defaults in step 4.
+   - Location: **`asia-south1` (Mumbai)** is closest to Bangladesh.
+     It can't be changed later.
+
+## 3. Connect the app
 
 ```powershell
 dart pub global activate flutterfire_cli
 ```
 ```powershell
-firebase login
+flutterfire configure --project=dailydose-family --platforms=android,ios
+```
+
+- If it asks for the Android package name, it is `com.dailydose.dailydose`.
+- If it asks for the iOS bundle ID, it is `com.dailydose.dailydose`.
+
+This overwrites `lib/firebase_options.dart` and writes
+`android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist`.
+These files are client config, not secrets, and are safe to commit.
+
+Check that it worked: `lib/firebase_options.dart` should now contain your
+project ID and no longer say `PLACEHOLDER`.
+
+**iOS only (skip for Android):** pushes need an APNs key.
+1. In Apple Developer, go to **Keys** and create a key with
+   *Apple Push Notifications service*.
+2. Upload the key in Firebase under **Project settings → Cloud Messaging →
+   Apple app configuration**.
+3. In Xcode, add the **Push Notifications** capability to the Runner target.
+
+## 4. Deploy the security rules
+
+```powershell
+firebase use dailydose-family
 ```
 ```powershell
-flutterfire configure --project=<your-project-id> --platforms=android,ios
+firebase deploy --only firestore
 ```
 
-This overwrites `lib/firebase_options.dart` (currently a placeholder that
-throws at launch) and writes `android/app/google-services.json` /
-`ios/Runner/GoogleService-Info.plist`.
+This uploads `firestore.rules`, which only lets members of a family read or
+write that family's data.
 
-**iOS only:** pushes need an APNs key. Apple Developer → Keys → create a
-key with *Apple Push Notifications service*, upload it in Firebase →
-Project settings → Cloud Messaging → Apple app configuration. In Xcode,
-add the **Push Notifications** capability to the Runner target.
+## 5. Turn on the pushes between phones (Cloud Functions)
 
-## 3. Deploy rules and functions
+The app works without this step: Mom's reminders ring on her phone and
+everyone can open the app to see what she's marked. But **without it nobody
+gets pushes** when she takes something or misses a dose.
+
+1. In the Firebase console, click **Upgrade** and choose the **Blaze**
+   (pay-as-you-go) plan. Cloud Functions require it. A single family stays
+   far inside the free allowance (the missed-dose check runs 96 times a day).
+   Set a small budget alert (e.g. $1) to be safe.
+2. Deploy the functions:
 
 ```powershell
 cd functions; npm install; cd ..
 ```
 ```powershell
-firebase use <your-project-id>
-```
-```powershell
-firebase deploy --only firestore,functions
+firebase deploy --only functions
 ```
 
-## 4. Run
+The first deploy can take a few minutes and may ask to enable some Google
+Cloud APIs. Answer **yes**.
+
+## 6. Build the APK
 
 ```powershell
-flutter run
+flutter build apk --release
 ```
+
+The file is at `build\app\outputs\flutter-apk\app-release.apk`.
+
+It's signed with the debug key. That's fine for installing straight onto the
+family's phones, but not for the Play Store, which needs its own signing key
+(see [DEPLOYMENT.md](DEPLOYMENT.md)).
+
+To try it on a phone connected by USB instead, run:
+
+```powershell
+flutter run --release
+```
+
+## 7. Share and install
+
+1. Open the shared Google Drive folder in a browser and drag
+   `app-release.apk` into it.
+2. On each phone, open the APK from the Drive app. When Android asks, allow
+   **Install unknown apps** for Drive, then tap **Install**.
+3. If Play Protect warns about an unknown developer, tap
+   **More details → Install anyway**. The warning appears because the app
+   isn't from the Play Store.
+
+## 8. Commit
+
+Tell Claude it's done. The new Firebase config gets committed on a
+`feature/firebase-setup` branch.
 
 ## Using it
 
