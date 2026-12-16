@@ -85,7 +85,6 @@ class SlotTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 OutlinedButton(
                   onPressed: () => onTaken!(LogStatus.skipped),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
                   child: Text('btn_skip'.tr),
                 ),
               ]),

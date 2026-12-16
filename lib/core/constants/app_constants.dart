@@ -22,6 +22,7 @@ class StorageKeys {
   static const role = 'member_role';
   static const remindersEnabled = 'reminders_enabled';
   static const language = 'language';
+  static const textSize = 'text_size';
 }
 
 /// Firestore collection names.

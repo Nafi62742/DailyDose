@@ -103,7 +103,7 @@ class FamilyView extends GetView<FamilyController> {
               onPressed: controller.leave,
               style: OutlinedButton.styleFrom(
                 foregroundColor: t.colorScheme.error,
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size.fromHeight(52),
               ),
               icon: const Icon(Icons.logout),
               label: Text('fam_leave'.tr),
