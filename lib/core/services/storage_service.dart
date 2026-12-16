@@ -22,6 +22,10 @@ class StorageService extends GetxService {
   String? get language => _prefs.getString(StorageKeys.language);
   Future<void> setLanguage(String code) => _prefs.setString(StorageKeys.language, code);
 
+  /// TextSizeOption name; null means the default.
+  String? get textSize => _prefs.getString(StorageKeys.textSize);
+  Future<void> setTextSize(String v) => _prefs.setString(StorageKeys.textSize, v);
+
   bool get remindersEnabled => _prefs.getBool(StorageKeys.remindersEnabled) ?? true;
 
   Future<void> saveMembership({

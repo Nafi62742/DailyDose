@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
 import '../../app/theme/app_theme.dart';
+import '../../core/utils/app_scale.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import 'history_controller.dart';
@@ -16,6 +17,7 @@ class HistoryView extends GetView<HistoryController> {
       appBar: AppBar(title: Text('hist_title'.tr)),
       body: Obx(() {
         final days = controller.summaries;
+        final compact = AppScale.of(context) > 1.25;
         final adherence = controller.medicineAdherence;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -47,11 +49,12 @@ class HistoryView extends GetView<HistoryController> {
                 ButtonSegment(
                     value: HistoryFilter.medicines,
                     label: Text('filter_medicines'.tr),
-                    icon: const Icon(Icons.medication_outlined)),
+                    // Icons go at big text sizes so the three labels still fit.
+                    icon: compact ? null : const Icon(Icons.medication_outlined)),
                 ButtonSegment(
                     value: HistoryFilter.meals,
                     label: Text('filter_meals'.tr),
-                    icon: const Icon(Icons.restaurant_outlined)),
+                    icon: compact ? null : const Icon(Icons.restaurant_outlined)),
               ],
               selected: {controller.filter.value},
               onSelectionChanged: (s) => controller.filter.value = s.first,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/text_size_service.dart';
 import '../../core/utils/l10n.dart';
 import '../../data/models/member_model.dart';
 import '../../widgets/app_logo.dart';
@@ -21,6 +22,7 @@ class FamilyView extends GetView<FamilyController> {
       body: Obx(() {
         final family = s.family.value;
         final langLabel = s.language.code.value == 'bn' ? 'বাংলা' : 'English';
+        final textSize = Get.find<TextSizeService>();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
@@ -96,6 +98,12 @@ class FamilyView extends GetView<FamilyController> {
                 subtitle: langLabel,
                 route: AppRoutes.language,
               ),
+              _HubTile(
+                icon: Icons.format_size_rounded,
+                title: 'fam_text_size'.tr,
+                subtitle: textSize.option.value.key.tr,
+                route: AppRoutes.textSize,
+              ),
             ]),
             const SizedBox(height: 24),
 
@@ -103,7 +111,7 @@ class FamilyView extends GetView<FamilyController> {
               onPressed: controller.leave,
               style: OutlinedButton.styleFrom(
                 foregroundColor: t.colorScheme.error,
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size.fromHeight(52),
               ),
               icon: const Icon(Icons.logout),
               label: Text('fam_leave'.tr),

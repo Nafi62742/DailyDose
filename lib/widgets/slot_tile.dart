@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../app/theme/app_theme.dart';
+import '../core/utils/app_scale.dart';
 import '../core/utils/schedule_builder.dart';
 import '../core/utils/time_utils.dart';
 import '../data/models/log_model.dart';
@@ -24,6 +25,8 @@ class SlotTile extends StatelessWidget {
     final who = log?.byName;
     final when = log?.at != null ? TimeUtils.clock(log!.at!.toLocal()) : null;
     final actionable = onTaken != null;
+    // Lines under the title start where the title does: avatar + gap.
+    final indent = AppScale.size(context, 22) * 2 + 14;
 
     return Card(
       color: slot.needsAttention
@@ -34,7 +37,7 @@ class SlotTile extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             CircleAvatar(
-              radius: 22,
+              radius: AppScale.size(context, 22),
               backgroundColor: isMeal ? t.colorScheme.tertiaryContainer : t.colorScheme.secondaryContainer,
               child: Icon(
                 isMeal ? Icons.restaurant_rounded : Icons.medication_rounded,
@@ -56,7 +59,7 @@ class SlotTile extends StatelessWidget {
           ]),
           if (slot.isDone && (who != null || when != null))
             Padding(
-              padding: const EdgeInsets.only(left: 58, top: 6),
+              padding: EdgeInsets.only(left: indent, top: 6),
               child: Row(children: [
                 Expanded(
                   child: Text(
@@ -73,22 +76,28 @@ class SlotTile extends StatelessWidget {
             ),
           if (actionable && !slot.isDone)
             Padding(
-              padding: const EdgeInsets.only(left: 58, top: 10),
-              child: Row(children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => onTaken!(LogStatus.taken),
-                    icon: const Icon(Icons.check_rounded),
-                    label: Text(isMeal ? 'btn_ate'.tr : 'btn_taken'.tr),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
+              padding: EdgeInsets.only(left: indent, top: 10),
+              child: LayoutBuilder(builder: (context, box) {
+                final taken = FilledButton.icon(
+                  onPressed: () => onTaken!(LogStatus.taken),
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(isMeal ? 'btn_ate'.tr : 'btn_taken'.tr),
+                );
+                final skip = OutlinedButton(
                   onPressed: () => onTaken!(LogStatus.skipped),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
                   child: Text('btn_skip'.tr),
-                ),
-              ]),
+                );
+                // Side by side while they fit; with big text (or a narrow
+                // phone) stack them full-width so neither label is cut off.
+                final roomy = box.maxWidth / AppScale.of(context) >= 215;
+                return roomy
+                    ? Row(children: [Expanded(child: taken), const SizedBox(width: 8), skip])
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        taken,
+                        const SizedBox(height: 8),
+                        skip,
+                      ]);
+              }),
             ),
         ]),
       ),
@@ -118,6 +127,6 @@ class _Chip extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(label,
-            style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12.5)),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600)),
       );
 }

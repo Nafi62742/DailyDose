@@ -57,6 +57,34 @@ detail reads the History tab's 14-day logs instead of running its own query.
 - Default meal names are seeded in the family creator's language. Medicine
   and meal names are whatever the family typed — they aren't translated.
 
+## Text size
+
+All text is scaled in one place, `GetMaterialApp.builder` in `main.dart`, using
+`AppScale.scaler` (`lib/core/utils/app_scale.dart`). The scale is the product of
+three factors:
+
+| Factor | Range |
+|---|---|
+| Phone's font-size setting | clamped to 0.85×–1.6× |
+| Screen size (shortest side ÷ 390dp) | 0.9× on small phones, up to 1.2× on tablets |
+| **Family → Text size** (saved per phone) | Small 0.95×, Normal 1.08×, Large 1.22×, Extra large 1.38× |
+
+The total is clamped to 0.8×–2.0×.
+
+The theme (`app_theme.dart`) defines the base type scale and component sizes.
+Boxes that hold or sit beside text (nav bar, progress ring, icon tiles,
+avatars) use `AppScale.size(context, base)`, so they grow with the text but
+more slowly.
+
+Layouts that switch at big sizes:
+- Taken / Skip stack vertically when they don't fit side by side.
+- Nav bar tabs that aren't selected hide their labels above 1.45×.
+- The History filter drops its icons above 1.25×.
+
+`test/text_scaling_test.dart` renders the busiest widgets on a 360dp phone at
+every size up to 2×, in both languages, and fails on any overflow. Extend it
+when adding a dense layout.
+
 ## Navigation bar
 
 `widgets/app_nav_bar.dart` — a floating, rounded bar (72 dp tall, large

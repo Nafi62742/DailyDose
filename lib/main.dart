@@ -14,6 +14,8 @@ import 'core/services/language_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/push_service.dart';
 import 'core/services/storage_service.dart';
+import 'core/services/text_size_service.dart';
+import 'core/utils/app_scale.dart';
 import 'data/repositories/family_repository.dart';
 import 'data/repositories/log_repository.dart';
 import 'data/repositories/meal_repository.dart';
@@ -35,6 +37,7 @@ Future<void> main() async {
 
   await Get.putAsync(() => StorageService().init(), permanent: true);
   final lang = Get.put(LanguageService().init(), permanent: true);
+  Get.put(TextSizeService(), permanent: true);
   // Set before any service builds text (e.g. reminder titles).
   Get.locale = lang.locale;
   await Get.putAsync(() => AuthService().init(), permanent: true);
@@ -75,6 +78,18 @@ class DailyDoseApp extends StatelessWidget {
       ],
       initialRoute: initialRoute,
       getPages: AppPages.pages,
+      // One place that sizes all text: the phone's font setting, the screen
+      // size and the Text size choice (see AppScale).
+      builder: (context, child) {
+        final textSize = Get.find<TextSizeService>();
+        return Obx(() {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: AppScale.scaler(mq, textSize.option.value)),
+            child: child!,
+          );
+        });
+      },
     );
   }
 }

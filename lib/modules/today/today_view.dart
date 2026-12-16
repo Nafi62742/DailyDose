@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/utils/app_scale.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../widgets/section_header.dart';
@@ -119,8 +120,8 @@ class _ProgressCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Row(children: [
           SizedBox(
-            width: 64,
-            height: 64,
+            width: AppScale.size(context, 64),
+            height: AppScale.size(context, 64),
             child: Stack(fit: StackFit.expand, children: [
               CircularProgressIndicator(
                 value: pct,
@@ -128,9 +129,13 @@ class _ProgressCard extends StatelessWidget {
                 strokeCap: StrokeCap.round,
                 backgroundColor: on.withValues(alpha: 0.12),
               ),
-              Center(
-                child: Text('${L10n.n((pct * 100).round())}%',
-                    style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+              Padding(
+                // FittedBox keeps "100%" inside the ring at any text size.
+                padding: const EdgeInsets.all(12),
+                child: FittedBox(
+                  child: Text('${L10n.n((pct * 100).round())}%',
+                      style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                ),
               ),
             ]),
           ),
