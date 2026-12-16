@@ -85,6 +85,41 @@ Layouts that switch at big sizes:
 every size up to 2×, in both languages, and fails on any overflow. Extend it
 when adding a dense layout.
 
+## Shared widgets (`lib/widgets/`)
+
+Screens are built from these instead of their own copies:
+
+| Widget | What it is |
+|---|---|
+| `InfoCard` | Tappable card: leading badge, title, subtitles, extra content, chevron. Used for medicine cards, History day cards, onboarding role cards and the Family profile |
+| `IconAvatar` (`.medicine`, `.meal`, `.forType`), `InitialAvatar` | Round icon badges, and a person's first letter |
+| `StatusChip`, `SlotState.style`, `LogStatus.color` / `.label` | The one status colour and label mapping |
+| `DoseActions` | Taken / Skip buttons that stack when they don't fit |
+| `SlotTile` | One dose or meal (Today, day page) |
+| `SectionHeader`, `TileGroup`, `TileIcon`, `NavTile` | Section titles and settings-style groups |
+| `ChoiceSegments` | Segmented choice that becomes wrapping chips at large text |
+| `LabeledField` | Text field with its label above, so the label can wrap |
+| `EmptyState`, `FormError`, `InfoNote`, `confirmDialog` | Empty lists, form errors, ⓘ notes, "are you sure?" |
+| `pageAppBar` | App bar that grows to fit a wrapping title |
+| `WrapText` | Text that overrides one-line/ellipsis defaults (chips, nav labels) |
+| `AppNavBar`, `LogoMark`, `Wordmark`, `LanguageOptions` / `LanguageToggle` | Nav bar, logo, language pickers |
+
+## Text is never cut off
+
+Every text wraps. Nothing in the app may be ellipsized, faded or clipped:
+- **Material defaults that cut text are overridden:** app bar titles go
+  through `pageAppBar`, and chip and nav labels use `WrapText`.
+- **Field labels sit above the field** in `LabeledField`, because Material's
+  floating label is one line.
+- **Boxes that hold text have a minimum size, not a fixed one,** so they grow.
+- **Dialogs are scrollable.**
+
+`test/screens_test.dart` checks this. It opens every screen and onboarding
+step on a 360dp phone at five text sizes up to 2×, in both languages, with
+long names. Firebase is replaced by in-memory fakes. The test fails on any
+overflow, and on any `RenderParagraph` that exceeded its line limit. Add new
+screens to it.
+
 ## Navigation bar
 
 `widgets/app_nav_bar.dart` — a floating, rounded bar (72 dp tall, large
