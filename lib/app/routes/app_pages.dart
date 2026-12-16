@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../modules/family/screens/invite_view.dart';
 import '../../modules/family/screens/language_view.dart';
+import '../../modules/family/screens/text_size_view.dart';
 import '../../modules/family/screens/meal_times_view.dart';
 import '../../modules/family/screens/members_view.dart';
 import '../../modules/family/screens/notifications_view.dart';
@@ -46,5 +47,6 @@ class AppPages {
     GetPage(name: AppRoutes.mealTimes, page: () => const MealTimesView()),
     GetPage(name: AppRoutes.notifications, page: () => const NotificationsView()),
     GetPage(name: AppRoutes.language, page: () => const LanguageView()),
+    GetPage(name: AppRoutes.textSize, page: () => const TextSizeView()),
   ];
 }

@@ -15,4 +15,5 @@ abstract class AppRoutes {
   static const mealTimes = '/family/meals';
   static const notifications = '/family/notifications';
   static const language = '/family/language';
+  static const textSize = '/family/text-size';
 }
