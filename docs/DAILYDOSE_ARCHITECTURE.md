@@ -50,12 +50,23 @@ detail reads the History tab's 14-day logs instead of running its own query.
   phone is in Bangla; dates and times use intl's `bn` locale.
 - The language is **per phone** (`LanguageService`, saved in prefs,
   defaulting to the phone's language), switchable on the onboarding screen
-  and under Family → Language.
+  and under Family → Preferences.
 - Each member doc stores `lang`; the Cloud Functions group recipients by
   language and send each group its own text (`functions/messages.js`).
   Local reminders are rebuilt in the new language when it changes.
 - Default meal names are seeded in the family creator's language. Medicine
   and meal names are whatever the family typed — they aren't translated.
+
+## Preferences (per phone)
+
+Family → Preferences (`lib/modules/family/screens/preferences_view.dart`) holds everything a person sets for their own phone:
+
+- **Theme:** same as phone, light or dark (`ThemeService`, stored as `theme_mode`; `GetMaterialApp.themeMode` in `main.dart`).
+- **Text size:** with a live preview (`TextSizeService`).
+- **Language:** English or Bangla (`LanguageService`).
+- **Notifications:** a link to its own screen, because it also holds the family-wide "missed" delay.
+
+A new per-phone setting goes here: a service with an `Rx` value and a `StorageService` key, plus a section on this screen.
 
 ## Text size
 
@@ -67,7 +78,7 @@ three factors:
 |---|---|
 | Phone's font-size setting | clamped to 0.85×–1.6× |
 | Screen size (shortest side ÷ 390dp) | 0.9× on small phones, up to 1.2× on tablets |
-| **Family → Text size** (saved per phone) | Small 0.95×, Normal 1.08×, Large 1.22×, Extra large 1.38× |
+| **Family → Preferences → Text size** (saved per phone) | Small 0.95×, Normal 1.08×, Large 1.22×, Extra large 1.38× |
 
 The total is clamped to 0.8×–2.0×.
 

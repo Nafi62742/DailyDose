@@ -10,6 +10,7 @@ import 'package:dailydose/core/services/notification_service.dart';
 import 'package:dailydose/core/services/push_service.dart';
 import 'package:dailydose/core/services/storage_service.dart';
 import 'package:dailydose/core/services/text_size_service.dart';
+import 'package:dailydose/core/services/theme_service.dart';
 import 'package:dailydose/core/utils/time_utils.dart';
 import 'package:dailydose/data/models/family_model.dart';
 import 'package:dailydose/data/models/log_model.dart';
@@ -168,6 +169,7 @@ Future<void> _setUp(Locale lang, {required bool member}) async {
   await Get.putAsync(() => StorageService().init(), permanent: true);
   Get.put(LanguageService().init(), permanent: true);
   Get.put(TextSizeService(), permanent: true);
+  Get.put(ThemeService(), permanent: true);
   Get.put<AuthService>(_FakeAuth(), permanent: true);
   Get.put<NotificationService>(_FakeNotifications(), permanent: true);
   Get.put<PushService>(_FakePush(), permanent: true);
@@ -265,8 +267,7 @@ void main() {
           (AppRoutes.members, null, 'Members'),
           (AppRoutes.mealTimes, null, 'Meal times'),
           (AppRoutes.notifications, null, 'Notifications'),
-          (AppRoutes.language, null, 'Language'),
-          (AppRoutes.textSize, null, 'Text size'),
+          (AppRoutes.preferences, null, 'Preferences'),
         ]) {
           await _open(tester, route, arguments: args);
           _expectNothingCut(tester, name);
