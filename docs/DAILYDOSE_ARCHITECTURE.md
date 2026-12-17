@@ -85,6 +85,12 @@ Layouts that switch at big sizes:
 every size up to 2×, in both languages, and fails on any overflow. Extend it
 when adding a dense layout.
 
+## Invite QR code
+
+- **Invite screen** (Family → Invite, also "Add a family member" on Members) shows the 6-letter code and a QR of `dailydose://join/<CODE>` (`lib/core/utils/join_code.dart`).
+- **Join form** (onboarding → "Join with code") has a "Scan QR code" button. It opens `AppRoutes.scanCode` (`lib/modules/scan/scan_code_view.dart`, `mobile_scanner`), which returns the code and fills the field. The scanner also accepts a QR holding only the code. Typing the code still works.
+- Camera permission: Android gets it from `mobile_scanner`'s manifest; iOS has `NSCameraUsageDescription` in `Info.plist`. If the camera is refused, the screen says so and offers to type the code.
+
 ## Shared widgets (`lib/widgets/`)
 
 Screens are built from these instead of their own copies:

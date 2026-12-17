@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../data/models/member_model.dart';
 import '../../../widgets/avatars.dart';
 import '../../../widgets/page_app_bar.dart';
 import '../../../widgets/section_header.dart';
+import '../../../widgets/wrap_text.dart';
 import '../family_controller.dart';
 import '../family_view.dart';
 
@@ -43,6 +45,12 @@ class MembersView extends GetView<FamilyController> {
                   ],
                 ),
               ],
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => Get.toNamed(AppRoutes.invite),
+              icon: const Icon(Icons.qr_code_2_rounded),
+              label: WrapText('fam_add_member'.tr),
+            ),
           ],
         );
       }),
