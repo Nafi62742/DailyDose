@@ -5,6 +5,7 @@ import '../../app/routes/app_routes.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/language_service.dart';
 import '../../core/services/storage_service.dart';
+import '../../core/utils/join_code.dart';
 import '../../data/models/member_model.dart';
 import '../../data/repositories/family_repository.dart';
 
@@ -31,6 +32,15 @@ class OnboardingController extends GetxController {
     // Either role can create or join; this is just the likelier default.
     mode.value = r == MemberRole.patient ? OnboardingMode.create : OnboardingMode.join;
     step.value = 1;
+  }
+
+  /// Opens the camera; a scanned invite QR fills in the family code.
+  Future<void> scanCode() async {
+    final code = await Get.toNamed<String>(AppRoutes.scanCode);
+    if (code == null) return;
+    codeCtrl.text = code;
+    mode.value = OnboardingMode.join;
+    error.value = null;
   }
 
   void back() {
@@ -64,7 +74,7 @@ class OnboardingController extends GetxController {
         );
       } else {
         final code = codeCtrl.text.trim();
-        if (code.length != 6) {
+        if (JoinCode.parse(code) == null) {
           error.value = 'err_code_len'.tr;
           return;
         }

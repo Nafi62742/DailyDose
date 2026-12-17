@@ -10,6 +10,7 @@ import '../../widgets/choice_segments.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/labeled_field.dart';
+import '../../widgets/wrap_text.dart';
 import '../../widgets/language_picker.dart';
 import 'onboarding_controller.dart';
 
@@ -149,6 +150,12 @@ class _FormStep extends GetView<OnboardingController> {
                 TextInputFormatter.withFunction((o, n) => n.copyWith(text: n.text.toUpperCase())),
               ],
               style: t.textTheme.titleLarge?.copyWith(letterSpacing: 6),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: controller.scanCode,
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              label: WrapText('scan_button'.tr),
             ),
           ],
           FormError(controller.error.value),

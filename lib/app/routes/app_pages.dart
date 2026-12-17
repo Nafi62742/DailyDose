@@ -13,6 +13,7 @@ import '../../modules/medicines/medicine_form_controller.dart';
 import '../../modules/medicines/medicine_form_view.dart';
 import '../../modules/onboarding/onboarding_controller.dart';
 import '../../modules/onboarding/onboarding_view.dart';
+import '../../modules/scan/scan_code_view.dart';
 import '../../modules/shell/main_shell_binding.dart';
 import '../../modules/shell/main_shell_view.dart';
 import 'app_routes.dart';
@@ -44,5 +45,6 @@ class AppPages {
     GetPage(name: AppRoutes.notifications, page: () => const NotificationsView()),
     GetPage(name: AppRoutes.language, page: () => const LanguageView()),
     GetPage(name: AppRoutes.textSize, page: () => const TextSizeView()),
+    GetPage(name: AppRoutes.scanCode, page: () => const ScanCodeView()),
   ];
 }

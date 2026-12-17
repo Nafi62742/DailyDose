@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/utils/app_scale.dart';
+import '../../../core/utils/join_code.dart';
 import '../../../core/utils/l10n.dart';
 import '../../../widgets/avatars.dart';
 import '../../../widgets/page_app_bar.dart';
+import '../../../widgets/wrap_text.dart';
 import '../family_controller.dart';
 
 class InviteView extends GetView<FamilyController> {
@@ -16,7 +19,8 @@ class InviteView extends GetView<FamilyController> {
     return Scaffold(
       appBar: pageAppBar(context, 'fam_invite'.tr),
       body: Obx(() {
-        final code = controller.s.family.value?.joinCode ?? '······';
+        final joinCode = controller.s.family.value?.joinCode ?? '';
+        final code = joinCode.isEmpty ? '······' : joinCode;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -26,8 +30,34 @@ class InviteView extends GetView<FamilyController> {
                 padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
                 child: Column(
                   children: [
-                    Icon(Icons.key_rounded, size: 40, color: t.colorScheme.onPrimaryContainer),
-                    const SizedBox(height: 12),
+                    if (joinCode.isNotEmpty) ...[
+                      // White square so every camera can read it, in dark mode too.
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                        child: QrImageView(
+                          data: JoinCode.toQr(joinCode),
+                          size: AppScale.size(context, 200).clamp(180.0, 260.0),
+                          padding: EdgeInsets.zero,
+                          semanticsLabel: 'invite_qr_label'.tr,
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF1B2A4A)),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: Color(0xFF1B2A4A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      WrapText(
+                        'invite_qr_hint'.tr,
+                        textAlign: TextAlign.center,
+                        style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onPrimaryContainer),
+                      ),
+                      const SizedBox(height: 16),
+                    ] else ...[
+                      Icon(Icons.key_rounded, size: 40, color: t.colorScheme.onPrimaryContainer),
+                      const SizedBox(height: 12),
+                    ],
                     // Letter spacing shrinks at big text so the 6-letter code
                     // stays on one line where it can; it wraps if it must.
                     SelectableText(

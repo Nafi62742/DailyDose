@@ -16,4 +16,7 @@ abstract class AppRoutes {
   static const notifications = '/family/notifications';
   static const language = '/family/language';
   static const textSize = '/family/text-size';
+
+  // Camera screen that reads a family invite QR; returns the code.
+  static const scanCode = '/scan-code';
 }
