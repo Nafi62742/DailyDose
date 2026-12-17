@@ -23,6 +23,7 @@ class StorageKeys {
   static const remindersEnabled = 'reminders_enabled';
   static const language = 'language';
   static const textSize = 'text_size';
+  static const themeMode = 'theme_mode';
 }
 
 /// Firestore collection names.

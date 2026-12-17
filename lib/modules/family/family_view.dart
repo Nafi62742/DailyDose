@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
 import '../../core/services/text_size_service.dart';
+import '../../core/services/theme_service.dart';
 import '../../core/utils/l10n.dart';
 import '../../data/models/member_model.dart';
 import '../../widgets/app_logo.dart';
@@ -26,6 +27,7 @@ class FamilyView extends GetView<FamilyController> {
         final family = s.family.value;
         final langLabel = s.language.code.value == 'bn' ? 'বাংলা' : 'English';
         final textSize = Get.find<TextSizeService>();
+        final theme = Get.find<ThemeService>();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
@@ -77,22 +79,14 @@ class FamilyView extends GetView<FamilyController> {
             TileGroup(
               children: [
                 NavTile(
-                  icon: Icons.notifications_active_rounded,
-                  title: 'fam_notifications'.tr,
-                  subtitle: 'fam_notifications_sub'.tr,
-                  onTap: () => Get.toNamed(AppRoutes.notifications),
-                ),
-                NavTile(
-                  icon: Icons.translate_rounded,
-                  title: 'fam_language'.tr,
-                  subtitle: langLabel,
-                  onTap: () => Get.toNamed(AppRoutes.language),
-                ),
-                NavTile(
-                  icon: Icons.format_size_rounded,
-                  title: 'fam_text_size'.tr,
-                  subtitle: textSize.option.value.key.tr,
-                  onTap: () => Get.toNamed(AppRoutes.textSize),
+                  icon: Icons.tune_rounded,
+                  title: 'fam_preferences'.tr,
+                  subtitle: [
+                    ThemeService.key(theme.mode.value).tr,
+                    textSize.option.value.key.tr,
+                    langLabel,
+                  ].join(' · '),
+                  onTap: () => Get.toNamed(AppRoutes.preferences),
                 ),
               ],
             ),

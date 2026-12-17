@@ -27,6 +27,10 @@ class StorageService extends GetxService {
   String? get textSize => _prefs.getString(StorageKeys.textSize);
   Future<void> setTextSize(String v) => _prefs.setString(StorageKeys.textSize, v);
 
+  /// ThemeMode name (system, light, dark); null means follow the phone.
+  String? get themeMode => _prefs.getString(StorageKeys.themeMode);
+  Future<void> setThemeMode(String v) => _prefs.setString(StorageKeys.themeMode, v);
+
   bool get remindersEnabled => _prefs.getBool(StorageKeys.remindersEnabled) ?? true;
 
   Future<void> saveMembership({required String familyId, required String name, required MemberRole role}) async {
