@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../app/theme/app_theme.dart';
 import '../core/utils/l10n.dart';
 
-/// The heart mark from the logo (pill + spoon).
+/// The logo mark: a teal moon around a coral sun (day and night doses).
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 96});
 

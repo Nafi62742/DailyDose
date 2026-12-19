@@ -172,13 +172,15 @@ the phone); the push then says "marked by <name>".
 
 ## App icon
 
-The logo is `assets/icon/logo_source.jpg`. Everything else is made from it:
+The logo is the Day & Night mark: a teal moon around a coral sun.
+`assets/icon/app_icon.png` (mark on black) and `assets/images/logo_mark.png`
+(transparent) are the sources; the rest is made from them:
 
 | File | Used for |
 |---|---|
 | `assets/icon/app_icon.png` | Launcher icon (iOS, older Android) |
-| `assets/icon/app_icon_foreground.png` | Android adaptive icon (white background) |
-| `assets/images/logo_mark.png` | Heart mark inside the app (onboarding, Family footer) |
+| `assets/icon/app_icon_foreground.png` | Android adaptive icon (black background) |
+| `assets/images/logo_mark.png` | Moon-and-sun mark inside the app (onboarding, Family footer) |
 | `android/.../drawable-*/ic_notification.png` | White status-bar icon for notifications |
 | `android/.../drawable-nodpi/splash_logo.png`, iOS `LaunchImage*` | Splash screen |
 

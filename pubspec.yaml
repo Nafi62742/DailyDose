@@ -36,13 +36,13 @@ flutter:
   assets:
     - assets/images/
 
-# Launcher icons from the logo (assets/icon/logo_source.jpg).
+# Launcher icons (Day & Night mark on black background).
 # Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon/app_icon.png
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#000000"
   adaptive_icon_foreground: assets/icon/app_icon_foreground.png
   remove_alpha_ios: true
   min_sdk_android: 23
