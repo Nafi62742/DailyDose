@@ -1,0 +1,6 @@
+# Copy to android/key.properties (git ignores it) and fill in your own values.
+# See docs/FINISH_SETUP.md, step 1.
+storeFile=C:/Users/YOU/keys/dailydose-upload.jks
+storePassword=your-store-password
+keyAlias=dailydose
+keyPassword=your-key-password
