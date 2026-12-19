@@ -31,6 +31,10 @@ class StorageService extends GetxService {
   String? get themeMode => _prefs.getString(StorageKeys.themeMode);
   Future<void> setThemeMode(String v) => _prefs.setString(StorageKeys.themeMode, v);
 
+  /// AppPalette id; null means the DailyDose colours.
+  String? get palette => _prefs.getString(StorageKeys.palette);
+  Future<void> setPalette(String v) => _prefs.setString(StorageKeys.palette, v);
+
   bool get remindersEnabled => _prefs.getBool(StorageKeys.remindersEnabled) ?? true;
 
   Future<void> saveMembership({required String familyId, required String name, required MemberRole role}) async {

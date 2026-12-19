@@ -66,8 +66,8 @@ class DailyDoseApp extends StatelessWidget {
       () => GetMaterialApp(
         onGenerateTitle: (_) => 'app_name'.tr,
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
+        theme: AppTheme.of(theme.palette.value, Brightness.light),
+        darkTheme: AppTheme.of(theme.palette.value, Brightness.dark),
         themeMode: theme.mode.value,
         translations: AppTranslations(),
         locale: locale,

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Colours taken from the DailyDose logo (assets/icon/logo_source.jpg).
+import 'app_palettes.dart';
+
+/// Colours taken from the DailyDose logo (the moon-and-sun mark).
 class BrandColors {
-  /// The pill and the "Dose" in the wordmark: medicine.
+  /// The moon and the "Dose" in the wordmark: medicine.
   static const teal = Color(0xFF13998A);
 
-  /// The spoon and the right half of the heart: meals.
+  /// The sun: meals.
   static const coral = Color(0xFFF97C62);
 
   /// The "Daily" in the wordmark.
@@ -13,21 +15,22 @@ class BrandColors {
 }
 
 class AppTheme {
-  static ThemeData get light => _build(Brightness.light);
-  static ThemeData get dark => _build(Brightness.dark);
+  /// The default DailyDose palette, light and dark.
+  static ThemeData get light => of(AppPalette.dailyDose, Brightness.light);
+  static ThemeData get dark => of(AppPalette.dailyDose, Brightness.dark);
 
-  static ThemeData _build(Brightness b) {
+  static ThemeData of(AppPalette palette, Brightness b) {
     // Fidelity keeps the primary close to the logo's teal instead of a muted
     // tone of it. Coral comes in as the tertiary colour, which the app uses
     // for meals (medicines use secondary), so the logo's pill/spoon split
     // carries through.
     final teal = ColorScheme.fromSeed(
-      seedColor: BrandColors.teal,
+      seedColor: palette.main,
       brightness: b,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     );
     final coral = ColorScheme.fromSeed(
-      seedColor: BrandColors.coral,
+      seedColor: palette.meal,
       brightness: b,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     );
