@@ -182,7 +182,7 @@ The logo is the Day & Night mark: a teal moon around a coral sun.
 | `assets/icon/app_icon_foreground.png` | Android adaptive icon (black background) |
 | `assets/images/logo_mark.png` | Moon-and-sun mark inside the app (onboarding, Family footer) |
 | `android/.../drawable-*/ic_notification.png` | White status-bar icon for notifications |
-| `android/.../drawable-nodpi/splash_logo.png`, iOS `LaunchImage*` | Splash screen |
+| `assets/icon/splash_logo.png`, `assets/icon/splash_android12.png` | Splash screen, made by `flutter_native_splash` (white on light phones, black on dark) |
 
 App colours come from the logo too (`BrandColors` in `lib/app/theme/app_theme.dart`):
 teal `#13998A` for medicines and the main colour, coral `#F97C62` for meals,
@@ -193,6 +193,12 @@ launcher icons:
 
 ```powershell
 dart run flutter_launcher_icons
+```
+
+After changing the splash images, regenerate the splash screens:
+
+```powershell
+dart run flutter_native_splash:create
 ```
 
 That tool also edits `ios/Runner.xcodeproj/project.pbxproj`, setting
