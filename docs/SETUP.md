@@ -16,6 +16,8 @@ use the project ID `dailydose-family`; if yours is different, use yours instead.
 > logged in to a different Google account, follow
 > [FIREBASE_CONSOLE_SETUP.md](FIREBASE_CONSOLE_SETUP.md) instead of steps 1–5.
 
+> **What's left for you** (signing key, pushes, iPhone) is in [FINISH_SETUP.md](FINISH_SETUP.md).
+
 ## Checklist
 
 - [ ] 1. Firebase project exists

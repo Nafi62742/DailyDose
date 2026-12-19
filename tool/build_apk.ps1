@@ -12,6 +12,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+if (-not (Test-Path (Join-Path $root 'android\key.properties'))) {
+    Write-Warning 'No android\key.properties: signing with the debug key (fine to share, not for the Play Store). See docs\FINISH_SETUP.md step 1.'
+}
+
 if (-not $SkipBuild) {
     flutter build apk --release
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
