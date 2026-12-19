@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/theme/app_palettes.dart';
 import 'storage_service.dart';
 
-/// Holds this phone's Theme choice: follow the phone, always light or always
-/// dark. The app switches whenever [mode] changes (see main.dart).
+/// Holds this phone's Theme choices: the colour [palette], and whether to
+/// follow the phone, stay light or stay dark. The app switches whenever
+/// either changes (see main.dart).
 class ThemeService extends GetxService {
   final _storage = Get.find<StorageService>();
 
   late final mode = _parse(_storage.themeMode).obs;
+  late final palette = AppPalette.parse(_storage.palette).obs;
+
+  Future<void> changePalette(AppPalette p) async {
+    palette.value = p;
+    await _storage.setPalette(p.id);
+  }
 
   Future<void> change(ThemeMode m) async {
     mode.value = m;

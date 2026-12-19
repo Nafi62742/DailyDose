@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../app/theme/app_palettes.dart';
 import '../../../core/services/text_size_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/utils/app_scale.dart';
@@ -38,6 +39,20 @@ class PreferencesView extends StatelessWidget {
           SectionHeader('fam_theme'.tr, icon: Icons.contrast_rounded),
           TileGroup(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: WrapText('theme_colours'.tr, style: Theme.of(context).textTheme.titleSmall),
+              ),
+              const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 16), child: _PalettePicker()),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TileGroup(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: WrapText('theme_brightness'.tr, style: Theme.of(context).textTheme.titleSmall),
+              ),
               Obx(
                 () => RadioGroup<ThemeMode>(
                   groupValue: theme.mode.value,
@@ -106,6 +121,97 @@ class PreferencesView extends StatelessWidget {
           const SizedBox(height: 16),
           InfoNote('pref_note'.tr),
         ],
+      ),
+    );
+  }
+}
+
+/// Round swatches, one per palette: the left half is the main colour, the
+/// right half the meal colour. Like Remindly's theme picker.
+class _PalettePicker extends StatelessWidget {
+  const _PalettePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Get.find<ThemeService>();
+    return Obx(
+      () => Wrap(
+        spacing: 4,
+        runSpacing: 12,
+        children: [
+          for (final p in AppPalette.all)
+            _Swatch(palette: p, selected: theme.palette.value == p, onTap: () => theme.changePalette(p)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.palette, required this.selected, required this.onTap});
+
+  final AppPalette palette;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final dot = AppScale.size(context, 52);
+    final name = palette.key.tr;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: selected ? 'pal_selected'.trParams({'name': name}) : name,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          // Wide enough for the longest name at normal size; longer names
+          // and bigger text wrap under the dot.
+          width: dot + 28,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: dot,
+                  height: dot,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: selected ? t.colorScheme.onSurface : Colors.transparent, width: 3),
+                  ),
+                  child: ClipOval(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: ColoredBox(color: palette.main)),
+                            Expanded(child: ColoredBox(color: palette.meal)),
+                          ],
+                        ),
+                        if (selected) Icon(Icons.check_rounded, color: Colors.white, size: dot * 0.45),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                WrapText(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: t.textTheme.labelMedium?.copyWith(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? t.colorScheme.onSurface : t.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

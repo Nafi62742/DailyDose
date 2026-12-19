@@ -24,6 +24,7 @@ class StorageKeys {
   static const language = 'language';
   static const textSize = 'text_size';
   static const themeMode = 'theme_mode';
+  static const palette = 'theme_palette';
 }
 
 /// Firestore collection names.

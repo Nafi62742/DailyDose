@@ -61,7 +61,8 @@ detail reads the History tab's 14-day logs instead of running its own query.
 
 Family → Preferences (`lib/modules/family/screens/preferences_view.dart`) holds everything a person sets for their own phone:
 
-- **Theme:** same as phone, light or dark (`ThemeService`, stored as `theme_mode`; `GetMaterialApp.themeMode` in `main.dart`).
+- **Theme colours:** five palettes shown as round swatches, like Remindly's theme picker (`AppPalette` in `lib/app/theme/app_palettes.dart`, stored as `theme_palette`). Each has a main colour (medicines, buttons) and a meal colour; `AppTheme.of(palette, brightness)` builds the theme.
+- **Light or dark:** same as phone, light or dark (`ThemeService`, stored as `theme_mode`; `GetMaterialApp.themeMode` in `main.dart`).
 - **Text size:** with a live preview (`TextSizeService`).
 - **Language:** English or Bangla (`LanguageService`).
 - **Notifications:** a link to its own screen, because it also holds the family-wide "missed" delay.
