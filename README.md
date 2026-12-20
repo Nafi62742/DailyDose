@@ -10,9 +10,9 @@
 ---
 
 The patient (e.g. Mom) gets a reminder at every medicine and meal time and
-taps **Taken** / **Ate**. Everyone else in the family gets a push
-notification right away, and an alert if something isn't marked within
-the grace period.
+taps **Taken** / **Ate**, in the app or right on the reminder. Everyone else
+in the family gets an alert, and another if something isn't marked within
+the grace period. It's free to run: everything fits Firebase's free plan.
 
 ## Features
 
@@ -21,17 +21,19 @@ the grace period.
 - 📋 **Medicines**: the prescription list with dose, times, before/after food,
   prescribing doctor and notes. Add new prescriptions anytime; each medicine
   has its own page with a 14-day record
+- 🗓️ **Courses**: start and end dates for medicines like antibiotics
+- 💊 **Pill counts**: optional; warns the family when about 3 days are left
 - 📈 **History**: last 14 days, % taken, missed items, and a page for each day
 - 👨‍👩‍👧 **Family**: invite code, members, meal times, notification settings,
   language
-- 🔔 **Notifications**: reminders on the patient's phone; pushes to the
-  family when something is taken, skipped or missed, each in that person's
-  language
+- 🔔 **Notifications**: reminders on the patient's phone with a Taken
+  button; alerts to the family when something is taken, skipped or missed,
+  each in that person's language
 
 ## Built with
 
-Flutter (GetX) + Firebase (Firestore, Anonymous Auth, Cloud Messaging,
-Cloud Functions).
+Flutter (GetX) + Firebase (Firestore, Anonymous Auth) on the free Spark plan,
+with WorkManager for background checks.
 
 ## Docs
 

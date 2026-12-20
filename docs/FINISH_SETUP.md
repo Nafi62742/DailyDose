@@ -1,17 +1,22 @@
 # Finish setting up DailyDose
 
 These steps are what Claude can't do for you: they need your own password, your
-billing account, or a Mac. Everything else is already done in the code.
+Google Play account, or a Mac. Everything else is already done in the code.
+
+**DailyDose runs on Firebase's free Spark plan.** No billing account, no Cloud
+Functions: each phone checks for family alerts itself (see
+`docs/DAILYDOSE_ARCHITECTURE.md`). The only cost is Google Play's one-time
+developer fee, if you publish there.
 
 | # | Step | Why | Time |
 |---|---|---|---|
 | 1 | Make your release signing key | Needed for the Play Store, and so updates install over the old app | 5 min |
-| 2 | Turn on pushes between phones | Without it, family phones never get "Mom took her medicine" / "missed" alerts | 10 min |
+| 2 | Publish on Google Play | So the family installs and updates from the Play Store | 1–2 hours, then Google's review |
 | 3 | *(only if someone uses an iPhone)* Add the iOS app | The iPhone build can't start without it | 30 min, needs a Mac |
 
 Already done for you: Android build-tools upgraded for Flutter 3.50, release
-signing wired in (it waits for your key), Cloud Functions checked (they load and
-have their packages locked).
+signing wired in (it waits for your key), family alerts working without a
+server.
 
 ---
 
@@ -41,32 +46,34 @@ work, but the Play Store refuses them.
 > history are kept, because they live in Firebase. Each phone joins as a new
 > member, so its old entry may still be listed under Family → Members.
 
-## 2. Turn on pushes between phones
+## 2. Publish on Google Play
 
-1. Open the [Firebase console](https://console.firebase.google.com/), project
-   **dailydose-ccd6e**.
-2. Click **Upgrade** at the bottom of the left menu, choose **Blaze**, and add a
-   billing account. One family stays inside the free allowance. When it offers a
-   budget alert, set one (for example $1).
-3. On this computer, sign the Firebase command line in to the account that owns
-   the project:
+1. Make a developer account at [play.google.com/console](https://play.google.com/console)
+   (a one-time fee, paid by you).
+2. Do step 1 above first: Google Play only accepts apps signed with your own key.
+3. Build the upload file (Play wants an App Bundle, not an APK):
 
    ```powershell
-   firebase login:add
-   ```
-   ```powershell
-   firebase login:use <the account that owns dailydose-ccd6e>
-   ```
-4. Deploy the functions and the database rules:
-
-   ```powershell
-   firebase deploy --only functions,firestore:rules --project dailydose-ccd6e
+   flutter build appbundle --release
    ```
 
-   The first deploy takes a few minutes and may ask to turn on a few Google Cloud
-   APIs; answer **yes**.
-5. Check: on one phone mark a medicine as taken; the other phones should get a
-   push within a few seconds.
+   It's written to `build\app\outputs\bundle\release\app-release.aab`.
+4. In Play Console, create the app and fill in what it asks for. For DailyDose:
+   - **Privacy policy:** required, because the app stores names and medicine
+     information. It needs a public web page; Claude can write the text for you.
+   - **Data safety:** the app collects names (and the medicine, meal and dose
+     records the family enters) to make the app work. It stores them in
+     Firebase, sends them encrypted, shares them only within the family, and
+     sells nothing. Nothing is collected for ads or analytics.
+   - **Health apps declaration:** it's a medication reminder and tracker for a
+     family; it gives no medical advice.
+   - **Exact alarms:** if Play asks why the app uses `SCHEDULE_EXACT_ALARM`,
+     the answer is that medicine reminders must ring at the prescribed time.
+5. New personal developer accounts usually have to run a **closed test** with a
+   group of testers for about two weeks before the app can go public. Play
+   Console shows the current rule; family and friends can be the testers.
+6. Before each new upload, raise the `version:` line in `pubspec.yaml` (for
+   example `0.1.0+1` → `0.1.1+2`). Play refuses a build number it has seen.
 
 ## 3. (Only for iPhones) Add the iOS app
 
@@ -77,10 +84,11 @@ Skip this if everyone uses Android.
    `ios\Runner\`.
 2. Tell Claude it's there, so it can fill in the iOS part of
    `lib/firebase_options.dart`.
-3. For pushes on iPhone: in your Apple Developer account make an **APNs key**,
-   then upload it in Firebase under **Project settings → Cloud Messaging → Apple
-   app configuration**.
-4. Build and install from a Mac with Xcode (`flutter build ios`).
+3. Build and install from a Mac with Xcode (`flutter build ios`).
+
+> On iPhone, family alerts only arrive while DailyDose is open or recently
+> used: iOS doesn't let apps check in the background on a timer the way Android
+> does. Mom's own reminders work normally.
 
 ---
 

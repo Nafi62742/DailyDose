@@ -6,8 +6,10 @@ import 'package:get/get.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../app/theme/app_theme.dart';
+import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
+import '../alerts/reminder_actions.dart';
 import '../constants/app_constants.dart';
 import '../utils/time_utils.dart';
 import '../utils/zones.dart';
@@ -57,6 +59,10 @@ class NotificationService extends GetxService {
           requestSoundPermission: false,
         ),
       ),
+      // The "Taken" / "Ate" button on a reminder. With the app closed,
+      // Android runs the background handler in a fresh isolate.
+      onDidReceiveNotificationResponse: recordReminderAction,
+      onDidReceiveBackgroundNotificationResponse: onReminderActionInBackground,
     );
 
     await _android?.createNotificationChannel(
@@ -110,6 +116,14 @@ class NotificationService extends GetxService {
       final title = 'notif_time_for'.trParams({'name': m.name});
       final body = [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!].where((s) => s.isNotEmpty).join(' — ');
       final first = m.startsLater(today) ? m.startDate! : today;
+      String payload(int t) => ReminderPayload(
+        type: LogType.medicine,
+        refId: m.id,
+        name: m.name,
+        detail: m.subtitle.isEmpty ? null : m.subtitle,
+        slotMinutes: t,
+      ).encode();
+      final action = 'notif_action_taken'.tr;
       for (final t in m.times) {
         if (m.endDate == null) {
           // No end: one repeating alarm, first ringing on the start day.
@@ -120,6 +134,8 @@ class NotificationService extends GetxService {
             body: body,
             mode: mode,
             from: first,
+            payload: payload(t),
+            action: action,
           );
           continue;
         }
@@ -137,6 +153,8 @@ class NotificationService extends GetxService {
             title: title,
             body: body,
             mode: mode,
+            payload: payload(t),
+            action: action,
           );
           day = DateTime(day.year, day.month, day.day + 1);
         }
@@ -149,6 +167,13 @@ class NotificationService extends GetxService {
         title: 'notif_meal_time'.trParams({'name': meal.name}),
         body: 'notif_meal_body'.tr,
         mode: mode,
+        payload: ReminderPayload(
+          type: LogType.meal,
+          refId: meal.id,
+          name: meal.name,
+          slotMinutes: meal.timeMinutes,
+        ).encode(),
+        action: 'notif_action_ate'.tr,
       );
     }
   }
@@ -157,11 +182,12 @@ class NotificationService extends GetxService {
 
   /// A family alert ("Mom took Metformin"). The same [id] replaces the
   /// earlier notification, so an alert shown twice appears once.
-  Future<void> showFamilyUpdate(String? title, String? body, {required int id}) => _plugin.show(
+  /// [timeout] hides it again by itself (Android), for short confirmations.
+  Future<void> showFamilyUpdate(String? title, String? body, {required int id, Duration? timeout}) => _plugin.show(
     id: id,
     title: title,
     body: body,
-    notificationDetails: const NotificationDetails(
+    notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         AppConstants.familyChannelId,
         AppConstants.familyChannelName,
@@ -169,8 +195,9 @@ class NotificationService extends GetxService {
         color: BrandColors.teal,
         importance: Importance.high,
         priority: Priority.high,
+        timeoutAfter: timeout?.inMilliseconds,
       ),
-      iOS: DarwinNotificationDetails(),
+      iOS: const DarwinNotificationDetails(),
     ),
   );
 
@@ -184,6 +211,8 @@ class NotificationService extends GetxService {
     required String body,
     required AndroidScheduleMode mode,
     String? from,
+    required String payload,
+    required String action,
   }) async {
     final now = tz.TZDateTime.now(tz.local);
     final t = TimeUtils.fromMinutes(minutes);
@@ -192,7 +221,16 @@ class NotificationService extends GetxService {
     while (!when.isAfter(now)) {
       when = tz.TZDateTime(tz.local, when.year, when.month, when.day + 1, t.hour, t.minute);
     }
-    await _schedule(id: id, when: when, title: title, body: body, mode: mode, repeatDaily: true);
+    await _schedule(
+      id: id,
+      when: when,
+      title: title,
+      body: body,
+      mode: mode,
+      repeatDaily: true,
+      payload: payload,
+      action: action,
+    );
   }
 
   Future<void> _scheduleOnce({
@@ -202,11 +240,22 @@ class NotificationService extends GetxService {
     required String title,
     required String body,
     required AndroidScheduleMode mode,
+    required String payload,
+    required String action,
   }) async {
     final t = TimeUtils.fromMinutes(minutes);
     final when = tz.TZDateTime(tz.local, day.year, day.month, day.day, t.hour, t.minute);
     if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
-    await _schedule(id: id, when: when, title: title, body: body, mode: mode, repeatDaily: false);
+    await _schedule(
+      id: id,
+      when: when,
+      title: title,
+      body: body,
+      mode: mode,
+      repeatDaily: false,
+      payload: payload,
+      action: action,
+    );
   }
 
   Future<void> _schedule({
@@ -216,6 +265,8 @@ class NotificationService extends GetxService {
     required String body,
     required AndroidScheduleMode mode,
     required bool repeatDaily,
+    required String payload,
+    required String action,
   }) async {
     try {
       await _plugin.zonedSchedule(
@@ -225,7 +276,8 @@ class NotificationService extends GetxService {
         body: body,
         androidScheduleMode: mode,
         matchDateTimeComponents: repeatDaily ? DateTimeComponents.time : null,
-        notificationDetails: const NotificationDetails(
+        payload: payload,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             AppConstants.reminderChannelId,
             AppConstants.reminderChannelName,
@@ -234,8 +286,9 @@ class NotificationService extends GetxService {
             importance: Importance.max,
             priority: Priority.max,
             category: AndroidNotificationCategory.reminder,
+            actions: [AndroidNotificationAction(ReminderPayload.takenAction, action)],
           ),
-          iOS: DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+          iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
         ),
       );
     } catch (e) {

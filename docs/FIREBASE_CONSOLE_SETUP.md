@@ -5,8 +5,8 @@ line. It's useful when the `firebase` command line is logged in to a different
 Google account than the one you want to use.
 
 Everything here happens at <https://console.firebase.google.com>, signed in
-with the account that should own DailyDose. Only one step needs Claude, and
-pushes (step 7) still need the command line.
+with the account that should own DailyDose. Only one step needs Claude. It
+all stays on Firebase's free Spark plan: no billing account needed.
 
 ## Checklist
 
@@ -16,7 +16,6 @@ pushes (step 7) still need the command line.
 - [ ] 4. Paste the security rules
 - [ ] 5. Add the Android app and download `google-services.json`
 - [ ] 6. Hand the file to Claude, who builds `firebase_options.dart` and the APK
-- [ ] 7. *(later)* Pushes: Blaze plan + Cloud Functions
 
 ## 1. Create the project
 
@@ -69,8 +68,7 @@ nothing to set up for `firestore.indexes.json`.
 7. Move the downloaded file to `I:\Work\DailyDose\android\app\google-services.json`.
 
 **iPhone:** skip this for now. If someone in the family uses an iPhone, the
-iOS app is added in the same place later, and its pushes also need an Apple
-developer account.
+iOS app is added in the same place later (see FINISH_SETUP.md step 3).
 
 ## 6. Hand it to Claude
 
@@ -83,33 +81,4 @@ Tell Claude: **"google-services.json is in android/app"**. Claude will then:
 `google-services.json` is client config, not a secret, so it is safe to commit.
 
 After that, the app works: Mom marks things, her reminders ring, and the
-family sees her progress when they open the app.
-
-## 7. Later: pushes between phones
-
-The family only gets a push when Mom takes or misses something if the two
-Cloud Functions are deployed. The website can't upload them, so this part
-needs the command line:
-
-1. In the console, click **Upgrade** at the bottom of the left menu, choose the
-   **Blaze** plan and add a billing account. A single family stays within the
-   free allowance. Set a budget alert (e.g. $1) when it asks.
-2. Switch the command line to the DailyDose account:
-
-   ```powershell
-   firebase login:add
-   ```
-   ```powershell
-   firebase login:use <the DailyDose account email>
-   ```
-3. Deploy, using the project ID from step 1:
-
-   ```powershell
-   cd functions; npm install; cd ..
-   ```
-   ```powershell
-   firebase deploy --only functions --project <project-id>
-   ```
-
-Then go back to the main guide, [SETUP.md](SETUP.md), for building and
-installing the APK (steps 6–7 there).
+family's phones alert them when she takes or misses something.

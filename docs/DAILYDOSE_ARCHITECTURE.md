@@ -6,7 +6,8 @@ Same structure and conventions as the earlier reminder app
 `Get.putAsync` before `runApp`, one shell route with an `IndexedStack` of
 four tabs. The big difference: **it is not offline-only.** The whole point
 is that one phone's actions reach other phones, so shared data lives in
-Firestore and pushes go through FCM + Cloud Functions.
+Firestore. **Everything runs on Firebase's free Spark plan**: there is no
+server, and each phone works out family alerts itself.
 
 ## What lives where
 
@@ -15,7 +16,7 @@ Firestore and pushes go through FCM + Cloud Functions.
 | Which family + role this phone has | `SharedPreferences` (`StorageService`) | Per-device |
 | Family, members, medicines, meal times, daily logs | Firestore `families/{fid}/…` | Shared, live |
 | Medicine/meal reminders | `flutter_local_notifications` on the **patient's** phone | Must ring offline |
-| "Mom took / skipped / missed…" | FCM pushes from Cloud Functions | Cross-device |
+| "Mom took / skipped / missed…", "running low" | Local notifications, worked out by each phone (`core/alerts/`) | Cross-device, no server |
 
 Firestore layout is documented in `lib/data/repositories/firestore_paths.dart`.
 As in the reminder app, there is one repository per data type:
@@ -51,9 +52,8 @@ detail reads the History tab's 14-day logs instead of running its own query.
 - The language is **per phone** (`LanguageService`, saved in prefs,
   defaulting to the phone's language), switchable on the onboarding screen
   and under Family → Preferences.
-- Each member doc stores `lang`; the Cloud Functions group recipients by
-  language and send each group its own text (`functions/messages.js`).
-  Local reminders are rebuilt in the new language when it changes.
+- Family alerts are built on each phone, so they're always in that phone's
+  language. Local reminders are rebuilt in the new language when it changes.
 - Default meal names are seeded in the family creator's language. Medicine
   and meal names are whatever the family typed — they aren't translated.
 
@@ -146,32 +146,65 @@ capsule behind its icon and a bold label under it. Labels stay on one line
 and shrink to fit instead of wrapping. Today shows a red badge
 counting late or missed items. Taps give a light haptic.
 
-## The three notification paths
+## Notifications
 
 | Path | Who gets it | Trigger | Channel |
 |---|---|---|---|
-| Local reminder "Time for Metformin" | Patient only | Daily repeating `zonedSchedule` | `dose_reminders_v1` |
-| Update "✅ Mom took Metformin" | Everyone except whoever marked it | `onLogWritten` Firestore trigger | `family_updates` |
-| Alert "⚠️ Mom hasn't taken…" | Everyone, patient included | `checkMissed`, every 15 min | `family_updates` |
+| Reminder "Time for Metformin", with a **Taken / Ate** button | Patient only | Local alarms (`zonedSchedule`) | `dose_reminders_v1` |
+| "✅ Mom took Metformin" | Everyone except whoever marked it | Each phone sees the new entry | `family_updates` |
+| "⚠️ Mom hasn't taken…" | Everyone, patient included | Each phone checks the schedule | `family_updates` |
+| "💊 Metformin is running low" | Everyone, once a day until refilled | Each phone checks pill counts | `family_updates` |
 
-- `family_updates` is set on the server's Android payload *and* created by
-  the app — keep the two in sync (`AppConstants.familyChannelId`).
-- While the app is foregrounded the OS doesn't show FCM notifications, so
-  `PushService` re-renders them through `NotificationService.showFamilyUpdate`.
+**How alerts work without a server** (`lib/core/alerts/`):
+
+- `AlertPlanner` (pure, unit-tested) decides what's missed and what's new
+  for this phone. `AlertRunner` reads Firestore, records missed entries, and
+  shows the notifications. Shown alerts are remembered per phone
+  (`StorageKeys.alertsSeen`) so nothing is announced twice.
+- **App open:** `SessionController` listens to today's entries and checks
+  within seconds of a change, plus once a minute.
+- **App closed (Android):** `BackgroundAlerts` runs a WorkManager task about
+  every 15 minutes. Android may stretch that when the phone is idle, so an
+  alert can arrive 15–30 minutes late. On the patient's phone the same task
+  rebuilds the reminders once a day.
+- **iPhone:** no timed background work, so family alerts only come while the
+  app is open or recently used.
+- Missed entries are written in a transaction (only if the slot has no
+  entry), so when several phones notice at once, one entry and one alert
+  result. `byUid: "system"` marks them.
+- Free-plan budget: each background check reads roughly 20 documents. Four
+  phones checking every 15 minutes is about 8,000 reads a day, against
+  50,000 free.
+
+**The Taken / Ate button** (`reminder_actions.dart`): the reminder carries
+the dose in its payload. Tapping the button runs in a background isolate if
+the app is closed, writes the same entry and pill count change as the Today
+screen, and shows a short "marked as taken" note. Offline, Firestore keeps
+the write and sends it later.
+
 - Android caches a channel's importance by id; bump the `_v1` suffix to
   change importance later.
 
 ## Key design decisions
 
 - **Deterministic log ids** (`{date}_{type}_{refId}_{slotMinutes}`).
-  Marking twice overwrites; the server's missed check is one `create()` that
-  fails if any entry exists — idempotent across runs with no extra reads.
-  Marking *Taken* after a *missed* alert overwrites it and the push says
-  "(late)".
+  Marking twice overwrites; the missed check writes only if the slot has no
+  entry. Marking *Taken* after a *missed* alert overwrites it and the alert
+  says "(late)".
 - **Patient's timezone is the family's clock.** The patient's phone writes
-  `utcOffsetMinutes` to the family doc on each launch; every phone uses it
-  (`TimeUtils.familyNow`) to decide what "today" is, and so does the server.
-  A son in another country sees Mom's day, not his own.
+  its real timezone (`timeZone`, e.g. `Asia/Dhaka`, via `flutter_timezone`)
+  and `utcOffsetMinutes` (fallback) to the family doc on each launch; every
+  phone uses it (`FamilyModel.now`) to decide what "today" is. Real zones
+  follow daylight saving, so reminders keep their clock time. A son in
+  another country sees Mom's day, not his own.
+- **Medicine courses.** Optional `startDate` / `endDate` (`yyyy-MM-dd`).
+  `MedicineModel.runsOn` decides whether doses are due on a day; finished
+  courses move to Stopped. Open-ended medicines use one repeating alarm per
+  time; courses get one alarm per day for the next 21 days, rebuilt daily.
+- **Pill counts.** Optional `stock` and `perDose`. Marking taken / undoing
+  changes `stock` with `FieldValue.increment` in the same batch as the
+  entry (batches queue offline; transactions don't). "Running low" is about
+  3 days' worth (`MedicineModel.lowDays`).
 - **Reminders follow the shared data.** `SessionController` on the patient's
   phone watches medicines and meals and rebuilds all local alarms (debounced)
   whenever anyone changes them.
@@ -182,18 +215,13 @@ counting late or missed items. Taps give a light haptic.
   use an alphabet without look-alikes so they're easy to read over a call.
   Security rules allow a phone to create its own member doc in a family it
   knows the id of; ids are only discoverable via the code.
-- **Missed-check lookback (60 min).** The server only flags slots whose
-  deadline passed within the last hour, and skips doses of a medicine added
-  after that dose's time today — so adding a medicine mid-day doesn't
-  produce a burst of stale "missed" alerts.
+- **Missed-check lookback (6 hours).** Phones only flag slots whose deadline
+  passed in the last 6 hours (long enough for a delayed background check to
+  catch up), and skip doses of a medicine added after that dose's time — so
+  adding a medicine mid-day doesn't produce a burst of stale alerts.
 
 ## Not done yet / ideas
 
-- "Taken" action buttons on the reminder notification itself (needs a
-  background isolate with Firebase init).
-- Refill tracking (pill count, "running low" alert).
 - Bangla text is only as good as a non-native first pass — have someone
   in the family read through `app_translations.dart`.
-- Per-medicine start/end dates (courses like antibiotics).
-- Timezones with DST changes between patient launches are approximate
-  until the patient's phone next opens the app.
+- Family alerts on iPhone are limited to when the app is open (see above).
