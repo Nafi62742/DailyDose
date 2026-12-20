@@ -53,12 +53,19 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
             // ---- Header ----
             Row(
               children: [
-                Hero(tag: 'med-${m.id}', child: IconAvatar.medicine(context, radius: 32)),
-                const SizedBox(width: 16),
+                if (!AppScale.stackRows(context)) ...[
+                  Hero(tag: 'med-${m.id}', child: IconAvatar.medicine(context, radius: 32)),
+                  const SizedBox(width: 16),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Big text: the badge sits above the name instead.
+                      if (AppScale.stackRows(context)) ...[
+                        Hero(tag: 'med-${m.id}', child: IconAvatar.medicine(context, radius: 32)),
+                        const SizedBox(height: 12),
+                      ],
                       Text(m.name, style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                       if (m.subtitle.isNotEmpty) Text(m.subtitle, style: t.textTheme.bodyLarge),
                       if (!m.active)
@@ -85,7 +92,7 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
               children: [
                 for (final time in m.times)
                   ListTile(
-                    leading: const TileIcon(Icons.alarm_rounded),
+                    leading: AppScale.lead(context, const TileIcon(Icons.alarm_rounded)),
                     title: Text(TimeUtils.format(time)),
                     subtitle: Text(m.foodTiming.label),
                     trailing: StatusChip.forLog(
@@ -114,13 +121,13 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                 children: [
                   if (m.prescribedBy?.isNotEmpty ?? false)
                     ListTile(
-                      leading: const TileIcon(Icons.local_hospital_outlined),
+                      leading: AppScale.lead(context, const TileIcon(Icons.local_hospital_outlined)),
                       title: Text(m.prescribedBy!),
                       subtitle: Text('med_prescribed_label'.tr),
                     ),
                   if (m.notes?.isNotEmpty ?? false)
                     ListTile(
-                      leading: const TileIcon(Icons.sticky_note_2_outlined),
+                      leading: AppScale.lead(context, const TileIcon(Icons.sticky_note_2_outlined)),
                       title: Text(m.notes!),
                       subtitle: Text('med_notes'.tr),
                     ),

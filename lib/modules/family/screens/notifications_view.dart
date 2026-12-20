@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/app_scale.dart';
 import '../../../widgets/page_app_bar.dart';
 import '../../../widgets/wrap_text.dart';
 import '../../../widgets/section_header.dart';
@@ -24,14 +25,14 @@ class NotificationsView extends GetView<FamilyController> {
               children: [
                 if (s.isPatient)
                   SwitchListTile(
-                    secondary: const TileIcon(Icons.alarm_rounded),
+                    secondary: AppScale.lead(context, const TileIcon(Icons.alarm_rounded)),
                     title: Text('fam_reminders'.tr),
                     subtitle: Text('fam_reminders_sub'.tr),
                     value: controller.remindersOn.value,
                     onChanged: controller.setReminders,
                   ),
                 SwitchListTile(
-                  secondary: const TileIcon(Icons.campaign_rounded),
+                  secondary: AppScale.lead(context, const TileIcon(Icons.campaign_rounded)),
                   title: Text('fam_updates'.tr),
                   subtitle: Text(
                     s.isPatient

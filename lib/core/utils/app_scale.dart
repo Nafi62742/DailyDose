@@ -47,4 +47,13 @@ class AppScale {
   /// bar, icon tiles). It grows with the text, but more slowly, so big text
   /// doesn't turn every box into a giant.
   static double size(BuildContext context, double base) => base * (1 + (of(context) - 1) * 0.6).clamp(0.9, 1.6);
+
+  /// Big text: an icon beside a row's text would squeeze it so much that
+  /// long words break mid-word ("Break/fast"). Above this scale cards put
+  /// their icon above the title, and list rows drop their decorative one.
+  static bool stackRows(BuildContext context) => of(context) > 1.5;
+
+  /// [w] as a list row's leading icon, or null when [stackRows] says the
+  /// text needs the whole width.
+  static Widget? lead(BuildContext context, Widget w) => stackRows(context) ? null : w;
 }

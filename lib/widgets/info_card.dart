@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/app_scale.dart';
+
 /// The app's standard tappable card: leading badge, a title, optional
 /// subtitle lines, optional extra content below them, and a trailing widget
 /// (a chevron by default when tappable). Used for medicine cards, History
@@ -37,15 +39,18 @@ class InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final trail = trailing ?? (onTap != null ? const Icon(Icons.chevron_right) : null);
+    // Big text: the badge goes above the title so the text keeps the width.
+    final stacked = AppScale.stackRows(context);
     final content = Padding(
       padding: padding,
       child: Row(
         children: [
-          if (leading != null) ...[leading!, const SizedBox(width: 14)],
+          if (leading != null && !stacked) ...[leading!, const SizedBox(width: 14)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (leading != null && stacked) ...[leading!, const SizedBox(height: 8)],
                 Text(title, style: titleStyle ?? t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                 for (final s in subtitles)
                   if (s.isNotEmpty)
