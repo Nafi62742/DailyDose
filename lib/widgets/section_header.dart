@@ -88,7 +88,7 @@ class TileGroup extends StatelessWidget {
                 height: 1,
                 // Starts under the text; rows drop their icon at big text.
                 indent: AppScale.stackRows(context) ? 16 : 56,
-                color: t.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                color: t.colorScheme.outlineVariant,
               ),
             children[i],
           ],

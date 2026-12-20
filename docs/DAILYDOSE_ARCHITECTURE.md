@@ -65,7 +65,8 @@ Family → Preferences (`lib/modules/family/screens/preferences_view.dart`) hold
   - Badges, chips and the nav capsule use soft *tonal spot* containers: mint for medicines, peach for meals. The one big card per screen (Today's progress, the Family profile) uses `AppColors.hero`, the brand colour itself in light mode and a deep shade of it in dark mode.
   - Light mode puts white cards on a lightly tinted page; dark mode lifts cards one step above the page.
   - Dose states (`AppColors.taken / skipped / missed / late`) have separate light and dark values. Read them with `AppColors.of(context)`.
-  - `test/theme_contrast_test.dart` checks every palette in light and dark: text and status colours must reach 4.5:1 on cards.
+  - High contrast: `AppTheme` pushes every text colour (accent, secondary text, status words, badge icons, button labels) darker in light mode or lighter in dark mode until it reaches 7:1 (WCAG AAA) on the page and on cards. Outlines reach 4.5:1, and cards have a thin edge.
+  - `test/theme_contrast_test.dart` checks those levels for every palette in light and dark.
 - **Light or dark:** same as phone, light or dark (`ThemeService`, stored as `theme_mode`; `GetMaterialApp.themeMode` in `main.dart`).
 - **Text size:** with a live preview (`TextSizeService`).
 - **Language:** English or Bangla (`LanguageService`).

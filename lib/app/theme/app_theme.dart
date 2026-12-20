@@ -49,13 +49,53 @@ class AppTheme {
             surfaceContainerLow: Colors.white,
           );
 
+    // High contrast for reading at arm's length: every text colour is pushed
+    // (towards black in light mode, white in dark) until it reaches 7:1, the
+    // strict WCAG AAA level, on both the page and a card.
+    final page = scheme.surface, card = scheme.surfaceContainerLow;
+    Color readable(Color c, [List<Color>? on, double min = textContrast]) => _reach(c, on ?? [page, card], min, dark);
+    // Status words sit on a light tint of their own colour (StatusChip).
+    Color status(Color c) {
+      var out = c;
+      for (var i = 0; i < 40; i++) {
+        final chip = Color.alphaBlend(out.withValues(alpha: 0.14), card);
+        if (_contrast(out, chip) >= textContrast && _contrast(out, page) >= textContrast) break;
+        out = _step(out, dark);
+      }
+      return out;
+    }
+
+    final primary = readable(scheme.primary);
+    scheme = scheme.copyWith(
+      primary: primary,
+      // Button labels on the filled buttons.
+      onPrimary: _reach(scheme.onPrimary, [primary], textContrast, !dark),
+      onSurfaceVariant: readable(scheme.onSurfaceVariant),
+      onPrimaryContainer: readable(scheme.onPrimaryContainer, [scheme.primaryContainer]),
+      onSecondaryContainer: readable(scheme.onSecondaryContainer, [scheme.secondaryContainer]),
+      onTertiaryContainer: readable(scheme.onTertiaryContainer, [scheme.tertiaryContainer]),
+      tertiary: readable(scheme.tertiary),
+      error: status(scheme.error),
+      // Outlines: field borders, chips, the "skipped" bar; then card edges
+      // and dividers, which are lighter but still visible.
+      outline: readable(scheme.outline, null, 4.5),
+      outlineVariant: readable(scheme.outlineVariant, [card], 1.8),
+    );
+
+    // The big card: the brand colour, darkened if needed so its text reaches 7:1.
+    var hero = dark ? main.primaryContainer : brand.primaryContainer;
+    final onHero = dark ? main.onPrimaryContainer : Colors.white;
+    for (var i = 0; i < 40 && _contrast(onHero, hero) < textContrast; i++) {
+      hero = _step(hero, false);
+    }
+
     final colors = AppColors(
-      hero: dark ? main.primaryContainer : brand.primaryContainer,
-      onHero: dark ? main.onPrimaryContainer : brand.onPrimaryContainer,
-      taken: dark ? const Color(0xFF8BD69A) : const Color(0xFF256B29),
+      hero: hero,
+      onHero: onHero,
+      taken: status(dark ? const Color(0xFF8BD69A) : const Color(0xFF256B29)),
       skipped: scheme.outline,
       missed: scheme.error,
-      late: dark ? const Color(0xFFFFB86B) : const Color(0xFFA14A00),
+      late: status(dark ? const Color(0xFFFFB86B) : const Color(0xFFA14A00)),
     );
 
     final base = ThemeData(
@@ -85,10 +125,14 @@ class AppTheme {
         scrolledUnderElevation: 0,
         titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface),
       ),
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        // A thin edge so cards never blend into the page.
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: dark ? 0.6 : 0.8)),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -130,6 +174,29 @@ class AppTheme {
         contentTextStyle: text.bodyLarge?.copyWith(color: scheme.onInverseSurface),
       ),
     );
+  }
+
+  /// Minimum contrast for text: WCAG AAA.
+  static const textContrast = 7.0;
+
+  /// WCAG contrast ratio between two opaque colours.
+  static double _contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+  }
+
+  /// One small step towards white ([lighter]) or black, keeping the hue.
+  static Color _step(Color c, bool lighter) =>
+      Color.alphaBlend((lighter ? Colors.white : Colors.black).withValues(alpha: 0.08), c);
+
+  /// [c], moved step by step until it reaches [min] contrast on every colour
+  /// in [on]. Lighter on dark backgrounds, darker on light ones.
+  static Color _reach(Color c, List<Color> on, double min, bool lighter) {
+    var out = c;
+    for (var i = 0; i < 60 && on.any((bg) => _contrast(out, bg) < min); i++) {
+      out = _step(out, lighter);
+    }
+    return out;
   }
 
   /// Material's type scale with a few changes for reading at arm's length:

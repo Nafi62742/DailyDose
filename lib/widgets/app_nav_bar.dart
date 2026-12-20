@@ -49,7 +49,7 @@ class AppNavBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: cs.surfaceContainer,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
+            border: Border.all(color: cs.outlineVariant),
             boxShadow: [
               BoxShadow(
                 color: cs.shadow.withValues(alpha: t.brightness == Brightness.dark ? 0.4 : 0.10),
