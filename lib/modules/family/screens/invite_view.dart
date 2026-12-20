@@ -58,14 +58,18 @@ class InviteView extends GetView<FamilyController> {
                       Icon(Icons.key_rounded, size: 40, color: t.colorScheme.onPrimaryContainer),
                       const SizedBox(height: 12),
                     ],
-                    // Letter spacing shrinks at big text so the 6-letter code
-                    // stays on one line where it can; it wraps if it must.
-                    SelectableText(
-                      code,
-                      textAlign: TextAlign.center,
-                      style: t.textTheme.displaySmall?.copyWith(
-                        letterSpacing: (10 / AppScale.of(context)).clamp(2, 10),
-                        fontWeight: FontWeight.bold,
+                    // Always one line: a code split over two lines ("K7MQ2 / P")
+                    // is easy to misread, so it shrinks to fit instead.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SelectableText(
+                        code,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: t.textTheme.displaySmall?.copyWith(
+                          letterSpacing: (10 / AppScale.of(context)).clamp(2, 10),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),

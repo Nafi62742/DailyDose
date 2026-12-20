@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/app_scale.dart';
 import '../../../core/utils/schedule_builder.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../../widgets/page_app_bar.dart';
@@ -31,7 +32,7 @@ class MealTimesView extends GetView<FamilyController> {
                   children: [
                     for (final meal in meals.where((m) => DaySection.of(m.timeMinutes) == section))
                       ListTile(
-                        leading: const TileIcon(Icons.restaurant_rounded),
+                        leading: AppScale.lead(context, const TileIcon(Icons.restaurant_rounded)),
                         title: Text(meal.name),
                         trailing: Text(
                           TimeUtils.format(meal.timeMinutes),

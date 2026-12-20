@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/app_scale.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../data/models/member_model.dart';
 import '../../../widgets/avatars.dart';
@@ -35,7 +36,7 @@ class MembersView extends GetView<FamilyController> {
                   children: [
                     for (final m in group)
                       ListTile(
-                        leading: InitialAvatar(m.name),
+                        leading: AppScale.lead(context, InitialAvatar(m.name)),
                         title: Text(m.uid == s.uid ? 'fam_you'.trParams({'name': m.name}) : m.name),
                         subtitle: Text(m.role.label),
                         trailing: m.notify

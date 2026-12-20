@@ -30,7 +30,9 @@ class SlotTile extends StatelessWidget {
     final when = log?.at != null ? TimeUtils.clock(log!.at!.toLocal()) : null;
     final actionable = onTaken != null;
     // Lines under the title start where the title does: avatar + gap.
-    final indent = IconAvatar.scaledRadius(context) * 2 + 14;
+    // Big text: the avatar goes above the title instead, and nothing indents.
+    final stacked = AppScale.stackRows(context);
+    final indent = stacked ? 0.0 : IconAvatar.scaledRadius(context) * 2 + 14;
     // With big text the status chip moves under the title, so the title
     // keeps the full width instead of being squeezed beside it.
     final chipBelow = AppScale.of(context) > 1.3;
@@ -44,12 +46,12 @@ class SlotTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                IconAvatar.forType(context, slot.type),
-                const SizedBox(width: 14),
+                if (!stacked) ...[IconAvatar.forType(context, slot.type), const SizedBox(width: 14)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (stacked) ...[IconAvatar.forType(context, slot.type), const SizedBox(height: 8)],
                       Text(slot.title, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       Text(
                         [TimeUtils.format(slot.minutes), if (slot.detail != null) slot.detail!].join(' · '),

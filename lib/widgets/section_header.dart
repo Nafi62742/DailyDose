@@ -83,7 +83,13 @@ class TileGroup extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 56, color: t.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+            if (i > 0)
+              Divider(
+                height: 1,
+                // Starts under the text; rows drop their icon at big text.
+                indent: AppScale.stackRows(context) ? 16 : 56,
+                color: t.colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
             children[i],
           ],
         ],
@@ -123,7 +129,7 @@ class NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: TileIcon(icon),
+    leading: AppScale.lead(context, TileIcon(icon)),
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle!),
     trailing: const Icon(Icons.chevron_right),
