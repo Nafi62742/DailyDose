@@ -13,6 +13,8 @@ import '../../app/translations/app_translations.dart';
 import '../../firebase_options.dart';
 import '../constants/app_constants.dart';
 import '../services/notification_service.dart';
+import '../../data/models/member_model.dart';
+import '../utils/time_utils.dart';
 import 'alert_runner.dart';
 
 /// The free replacement for server pushes: Android runs this about every
@@ -76,11 +78,25 @@ Future<void> runBackgroundCheck() async {
   await initializeDateFormatting();
 
   final notifications = await NotificationService().init();
+  // On the patient's phone, rebuild the reminders once a day: medicine
+  // courses schedule a few weeks ahead, and a course may have ended.
+  final today = TimeUtils.dateKey(DateTime.now());
+  final refreshReminders =
+      prefs.getString(StorageKeys.role) == MemberRole.patient.name &&
+      (prefs.getBool(StorageKeys.remindersEnabled) ?? true) &&
+      prefs.getString(StorageKeys.remindersDay) != today;
   await AlertRunner(
     db: FirebaseFirestore.instance,
     prefs: prefs,
     notifications: notifications,
     familyId: familyId,
     uid: user.uid,
-  ).runFromServer();
+  ).runFromServer(
+    onData: refreshReminders
+        ? (medicines, meals) async {
+            await notifications.rescheduleAll(medicines: medicines, meals: meals);
+            await prefs.setString(StorageKeys.remindersDay, today);
+          }
+        : null,
+  );
 }

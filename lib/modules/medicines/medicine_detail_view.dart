@@ -68,6 +68,11 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                       ],
                       Text(m.name, style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                       if (m.subtitle.isNotEmpty) Text(m.subtitle, style: t.textTheme.bodyLarge),
+                      if (m.courseLabel(controller.medicines.s.todayKey) case final course?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(course, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary)),
+                        ),
                       if (!m.active)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),

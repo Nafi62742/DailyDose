@@ -22,6 +22,9 @@ class TimeUtils {
 
   static DateTime parseDateKey(String key) => DateFormat('yyyy-MM-dd').parse(key);
 
+  /// "27 Dec" for a `yyyy-MM-dd` key.
+  static String shortDate(String key) => DateFormat('d MMM', L10n.intlLocale).format(parseDateKey(key));
+
   static String friendlyDay(String key, DateTime today) {
     final d = parseDateKey(key);
     final t = DateTime(today.year, today.month, today.day);

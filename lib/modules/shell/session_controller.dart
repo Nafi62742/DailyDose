@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/language_service.dart';
 import '../../core/services/notification_service.dart';
@@ -153,6 +154,7 @@ class SessionController extends GetxController {
         return;
       }
       _notifications.rescheduleAll(medicines: medicines, meals: meals);
+      storage.prefs.setString(StorageKeys.remindersDay, TimeUtils.dateKey(DateTime.now()));
     });
   }
 

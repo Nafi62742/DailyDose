@@ -75,7 +75,7 @@ class AlertPlanner {
       out.add(s);
     }
 
-    for (final m in medicines.where((m) => m.active)) {
+    for (final m in medicines.where((m) => m.runsOn(dateKey))) {
       for (final t in m.times) {
         consider(
           MissedSlot(

@@ -27,6 +27,9 @@ class StorageKeys {
 
   /// Family alerts this phone has already shown (`logId:status`).
   static const alertsSeen = 'alerts_seen';
+
+  /// Day (`yyyy-MM-dd`) the patient's reminders were last rebuilt.
+  static const remindersDay = 'reminders_day';
 }
 
 /// Firestore collection names.

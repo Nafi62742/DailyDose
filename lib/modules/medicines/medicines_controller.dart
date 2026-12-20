@@ -7,8 +7,9 @@ import '../shell/session_controller.dart';
 class MedicinesController extends GetxController {
   final s = Get.find<SessionController>();
 
-  List<MedicineModel> get active => s.medicines.where((m) => m.active).toList();
-  List<MedicineModel> get stopped => s.medicines.where((m) => !m.active).toList();
+  /// Stopped by hand, or a course whose end date has passed.
+  List<MedicineModel> get active => s.medicines.where((m) => m.isCurrent(s.todayKey)).toList();
+  List<MedicineModel> get stopped => s.medicines.where((m) => !m.isCurrent(s.todayKey)).toList();
 
   MedicineModel? byId(String id) => s.medicines.firstWhereOrNull((m) => m.id == id);
 

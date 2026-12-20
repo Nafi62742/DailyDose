@@ -58,6 +58,16 @@ const _medicines = [
   ),
   MedicineModel(id: 'm2', name: 'Amlodipine', dosage: '5 mg', times: [9 * 60], foodTiming: FoodTiming.before),
   MedicineModel(id: 'm3', name: 'Vitamin D3', dosage: '1000 IU', times: [13 * 60], active: false),
+  // A course with both ends far away, and one that has finished.
+  MedicineModel(
+    id: 'm4',
+    name: 'Amoxicillin Clavulanate',
+    dosage: '625 mg',
+    times: [9 * 60, 21 * 60],
+    startDate: '2099-01-01',
+    endDate: '2099-01-07',
+  ),
+  MedicineModel(id: 'm5', name: 'Azithromycin', dosage: '500 mg', times: [9 * 60], endDate: '2020-01-05'),
 ];
 
 const _meals = [
