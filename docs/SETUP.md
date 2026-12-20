@@ -3,8 +3,9 @@
 DailyDose needs a Firebase project. Each part has one job:
 - **Firestore** holds the family's shared data.
 - **Anonymous Auth** gives each phone an identity.
-- **Cloud Messaging** delivers the pushes.
-- **Two Cloud Functions** decide *when* to push.
+
+It all fits Firebase's free **Spark** plan: no billing account needed. Family
+alerts are worked out on the phones themselves.
 
 Until steps 1–3 below are done, the app **closes immediately when opened**:
 `lib/firebase_options.dart` is a placeholder that throws at launch.
@@ -16,7 +17,7 @@ use the project ID `dailydose-family`; if yours is different, use yours instead.
 > logged in to a different Google account, follow
 > [FIREBASE_CONSOLE_SETUP.md](FIREBASE_CONSOLE_SETUP.md) instead of steps 1–5.
 
-> **What's left for you** (signing key, pushes, iPhone) is in [FINISH_SETUP.md](FINISH_SETUP.md).
+> **What's left for you** (signing key, Google Play, iPhone) is in [FINISH_SETUP.md](FINISH_SETUP.md).
 
 ## Checklist
 
@@ -24,10 +25,9 @@ use the project ID `dailydose-family`; if yours is different, use yours instead.
 - [ ] 2. Anonymous sign-in and Firestore are turned on
 - [ ] 3. App connected (`flutterfire configure`)
 - [ ] 4. Security rules deployed
-- [ ] 5. *(optional for now)* Blaze plan + Cloud Functions deployed
-- [ ] 6. APK built
-- [ ] 7. APK uploaded and installed on the phones
-- [ ] 8. Config committed (I can do this)
+- [ ] 5. APK built
+- [ ] 6. APK uploaded and installed on the phones
+- [ ] 7. Config committed (I can do this)
 
 ## 1. Create the Firebase project
 
@@ -77,13 +77,6 @@ These files are client config, not secrets, and are safe to commit.
 Check that it worked: `lib/firebase_options.dart` should now contain your
 project ID and no longer say `PLACEHOLDER`.
 
-**iOS only (skip for Android):** pushes need an APNs key.
-1. In Apple Developer, go to **Keys** and create a key with
-   *Apple Push Notifications service*.
-2. Upload the key in Firebase under **Project settings → Cloud Messaging →
-   Apple app configuration**.
-3. In Xcode, add the **Push Notifications** capability to the Runner target.
-
 ## 4. Deploy the security rules
 
 ```powershell
@@ -96,29 +89,7 @@ firebase deploy --only firestore
 This uploads `firestore.rules`, which only lets members of a family read or
 write that family's data.
 
-## 5. Turn on the pushes between phones (Cloud Functions)
-
-The app works without this step: Mom's reminders ring on her phone and
-everyone can open the app to see what she's marked. But **without it nobody
-gets pushes** when she takes something or misses a dose.
-
-1. In the Firebase console, click **Upgrade** and choose the **Blaze**
-   (pay-as-you-go) plan. Cloud Functions require it. A single family stays
-   far inside the free allowance (the missed-dose check runs 96 times a day).
-   Set a small budget alert (e.g. $1) to be safe.
-2. Deploy the functions:
-
-```powershell
-cd functions; npm install; cd ..
-```
-```powershell
-firebase deploy --only functions
-```
-
-The first deploy can take a few minutes and may ask to enable some Google
-Cloud APIs. Answer **yes**.
-
-## 6. Build the APK
+## 5. Build the APK
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tool\build_apk.ps1
@@ -139,7 +110,7 @@ To try it on a phone connected by USB instead, run:
 flutter run --release
 ```
 
-## 7. Share and install
+## 6. Share and install
 
 1. Open the shared Google Drive folder in a browser and drag
    `app-release.apk` into it.
@@ -149,7 +120,7 @@ flutter run --release
    **More details → Install anyway**. The warning appears because the app
    isn't from the Play Store.
 
-## 8. Commit
+## 7. Commit
 
 Tell Claude it's done. The new Firebase config gets committed on a
 `feature/firebase-setup` branch.
@@ -164,13 +135,14 @@ Tell Claude it's done. The new Firebase config gets committed on a
    code*.
 4. Anyone can add medicines (Medicines → *Add medicine*) — Mom's phone
    picks them up and schedules her reminders automatically.
-5. Mom taps **Taken / Ate** (or *Skip*). Everyone else gets a push. If an
-   item isn't marked within the grace period (default 30 min, changeable
-   under Family → Notifications), everyone — Mom included — gets a
-   "hasn't taken…" alert.
+5. Mom taps **Taken / Ate** (or *Skip*) in the app, or **Taken** right on
+   the reminder. Everyone else gets an alert: within seconds if their app is
+   open, otherwise within about 15–30 minutes. If an item isn't marked within
+   the grace period (default 30 min, changeable under Family →
+   Notifications), everyone — Mom included — gets a "hasn't taken…" alert.
 
 A family member can also tap *Taken* on Mom's behalf (e.g. she told you on
-the phone); the push then says "marked by <name>".
+the phone); the alert then says "marked by <name>".
 
 ## App icon
 
