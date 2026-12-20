@@ -1,0 +1,137 @@
+import '../../data/models/log_model.dart';
+import '../../data/models/meal_model.dart';
+import '../../data/models/medicine_model.dart';
+
+/// A dose or meal whose time + grace period passed with nothing marked.
+class MissedSlot {
+  final LogType type;
+  final String refId;
+  final String refName;
+  final String? detail;
+  final int slotMinutes;
+
+  const MissedSlot({
+    required this.type,
+    required this.refId,
+    required this.refName,
+    required this.slotMinutes,
+    this.detail,
+  });
+
+  String logId(String dateKey) => LogModel.docId(dateKey, type, refId, slotMinutes);
+}
+
+/// What one phone should tell its owner.
+class PlannedAlert {
+  /// Signatures (`logId:status`) this alert covers; also its identity.
+  final List<String> signatures;
+  final AlertKind kind;
+  final List<LogModel> logs;
+
+  /// For taken/skipped: the entry replaced an earlier "missed" one.
+  final bool late;
+
+  const PlannedAlert({required this.signatures, required this.kind, required this.logs, this.late = false});
+}
+
+enum AlertKind { taken, skipped, missed }
+
+/// Decides, without Firebase, what a phone records and shows. Every phone in
+/// the family runs this (in the background every ~15 minutes, and live while
+/// the app is open). That replaces the paid Cloud Functions server: phones
+/// check the schedule themselves and record "missed" entries, so the app
+/// runs entirely on Firebase's free plan.
+class AlertPlanner {
+  /// Only flag slots whose deadline passed in this window. Long enough that
+  /// a phone whose background check Android delayed still catches up, short
+  /// enough that joining at 6 PM doesn't flag that morning's doses.
+  static const lookback = Duration(hours: 6);
+
+  /// Don't announce entries older than this (e.g. after a phone was off).
+  static const maxAlertAge = Duration(hours: 6);
+
+  static String signature(LogModel l) => '${l.id}:${l.status.name}';
+
+  /// Slots of [dateKey] that are past `time + grace` with no entry.
+  /// [slotInstant] turns a slot's minutes into the real moment it happened
+  /// (in the patient's timezone), to skip doses of a medicine added later.
+  static List<MissedSlot> findMissed({
+    required List<MedicineModel> medicines,
+    required List<MealModel> meals,
+    required List<LogModel> logs,
+    required String dateKey,
+    required int nowMinutes,
+    required int graceMinutes,
+    required DateTime Function(int minutes) slotInstant,
+  }) {
+    final taken = {for (final l in logs) l.id};
+    final out = <MissedSlot>[];
+    void consider(MissedSlot s, {DateTime? createdAt}) {
+      final deadline = s.slotMinutes + graceMinutes;
+      // Same rule as the Today screen: still "due" up to and including the deadline.
+      if (deadline >= nowMinutes || deadline <= nowMinutes - lookback.inMinutes) return;
+      if (taken.contains(s.logId(dateKey))) return;
+      if (createdAt != null && createdAt.isAfter(slotInstant(s.slotMinutes))) return;
+      out.add(s);
+    }
+
+    for (final m in medicines.where((m) => m.active)) {
+      for (final t in m.times) {
+        consider(
+          MissedSlot(
+            type: LogType.medicine,
+            refId: m.id,
+            refName: m.name,
+            detail: m.dosage.isEmpty ? null : m.dosage,
+            slotMinutes: t,
+          ),
+          createdAt: m.createdAt,
+        );
+      }
+    }
+    for (final meal in meals) {
+      consider(MissedSlot(type: LogType.meal, refId: meal.id, refName: meal.name, slotMinutes: meal.timeMinutes));
+    }
+    return out;
+  }
+
+  /// Alerts for entries this phone hasn't announced yet ([seen] holds the
+  /// signatures it has). Your own taken/skipped marks are never announced
+  /// back to you; missed ones go to everyone, the patient included.
+  static List<PlannedAlert> plan({
+    required List<LogModel> logs,
+    required Set<String> seen,
+    required String myUid,
+    required DateTime now,
+  }) {
+    final out = <PlannedAlert>[];
+    final missed = <LogModel>[];
+    for (final l in logs) {
+      final sig = signature(l);
+      if (seen.contains(sig)) continue;
+      if (l.at != null && now.difference(l.at!) > maxAlertAge) continue;
+      if (l.status == LogStatus.missed) {
+        missed.add(l);
+        continue;
+      }
+      if (l.byUid == myUid) continue;
+      out.add(
+        PlannedAlert(
+          signatures: [sig],
+          kind: l.status == LogStatus.taken ? AlertKind.taken : AlertKind.skipped,
+          logs: [l],
+          late: seen.contains('${l.id}:${LogStatus.missed.name}'),
+        ),
+      );
+    }
+    if (missed.isNotEmpty) {
+      missed.sort((a, b) => a.slotMinutes.compareTo(b.slotMinutes));
+      out.add(PlannedAlert(signatures: [for (final l in missed) signature(l)], kind: AlertKind.missed, logs: missed));
+    }
+    return out;
+  }
+
+  /// [seen] trimmed to entries of the given days, so it doesn't grow forever.
+  static Set<String> prune(Set<String> seen, List<String> keepDateKeys) =>
+      seen.where((s) => keepDateKeys.any(s.startsWith)).toSet();
+}

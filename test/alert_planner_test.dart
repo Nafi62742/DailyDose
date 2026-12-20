@@ -1,0 +1,156 @@
+import 'package:dailydose/app/translations/app_translations.dart';
+import 'package:dailydose/core/alerts/alert_planner.dart';
+import 'package:dailydose/core/alerts/alert_runner.dart';
+import 'package:dailydose/data/models/log_model.dart';
+import 'package:dailydose/data/models/meal_model.dart';
+import 'package:dailydose/data/models/medicine_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting();
+    Get.addTranslations(AppTranslations().keys);
+    Get.locale = AppTranslations.english;
+  });
+
+  const day = '2026-12-20';
+  final dayStart = DateTime(2026, 12, 20);
+  DateTime instant(int m) => dayStart.add(Duration(minutes: m));
+
+  final metformin = MedicineModel(
+    id: 'm1',
+    name: 'Metformin',
+    dosage: '500 mg',
+    times: const [8 * 60, 20 * 60],
+    createdAt: DateTime(2026, 12, 1),
+  );
+  const breakfast = MealModel(id: 'b', name: 'Breakfast', timeMinutes: 8 * 60);
+
+  LogModel log(String ref, int slot, LogStatus status, {String by = 'mom', LogType type = LogType.medicine}) =>
+      LogModel(
+        id: LogModel.docId(day, type, ref, slot),
+        dateKey: day,
+        type: type,
+        refId: ref,
+        refName: ref == 'm1' ? 'Metformin' : 'Breakfast',
+        slotMinutes: slot,
+        status: status,
+        byUid: by,
+        byName: by == 'mom' ? 'Mom' : 'Son',
+        at: DateTime.now(),
+      );
+
+  List<MissedSlot> missed({required int now, List<LogModel> logs = const [], List<MedicineModel>? meds}) =>
+      AlertPlanner.findMissed(
+        medicines: meds ?? [metformin],
+        meals: const [breakfast],
+        logs: logs,
+        dateKey: day,
+        nowMinutes: now,
+        graceMinutes: 30,
+        slotInstant: instant,
+      );
+
+  group('findMissed', () {
+    test('nothing before time + grace', () {
+      expect(missed(now: 8 * 60 + 30), isEmpty);
+    });
+
+    test('flags the dose and meal once the grace period is over', () {
+      final m = missed(now: 8 * 60 + 31);
+      expect(m.map((s) => s.refId), unorderedEquals(['m1', 'b']));
+    });
+
+    test('a marked slot is not missed', () {
+      final m = missed(now: 9 * 60, logs: [log('m1', 480, LogStatus.taken)]);
+      expect(m.map((s) => s.refId), ['b']);
+    });
+
+    test('slots older than the lookback are left alone', () {
+      expect(missed(now: 8 * 60 + 30 + 6 * 60), isEmpty);
+    });
+
+    test('a medicine added after its dose time is not missed that day', () {
+      final added = MedicineModel(id: 'm2', name: 'New', dosage: '', times: const [480], createdAt: instant(600));
+      expect(missed(now: 11 * 60, meds: [added]).map((s) => s.refId), ['b']);
+    });
+
+    test('stopped medicines are skipped', () {
+      final stopped = MedicineModel(id: 'm3', name: 'Old', dosage: '', times: const [480], active: false);
+      expect(missed(now: 9 * 60, meds: [stopped]).map((s) => s.refId), ['b']);
+    });
+  });
+
+  group('plan', () {
+    test("someone else's mark is announced, your own is not", () {
+      final alerts = AlertPlanner.plan(
+        logs: [
+          log('m1', 480, LogStatus.taken),
+          log('b', 480, LogStatus.taken, by: 'son', type: LogType.meal),
+        ],
+        seen: {},
+        myUid: 'son',
+        now: DateTime.now(),
+      );
+      expect(alerts, hasLength(1));
+      expect(alerts.single.kind, AlertKind.taken);
+      expect(alerts.single.logs.single.refId, 'm1');
+    });
+
+    test('already-seen entries are not announced again', () {
+      final l = log('m1', 480, LogStatus.taken);
+      final alerts = AlertPlanner.plan(logs: [l], seen: {AlertPlanner.signature(l)}, myUid: 'son', now: DateTime.now());
+      expect(alerts, isEmpty);
+    });
+
+    test('missed entries go to everyone, in one alert', () {
+      final alerts = AlertPlanner.plan(
+        logs: [
+          log('m1', 480, LogStatus.missed, by: AlertRunner.systemUid),
+          log('b', 480, LogStatus.missed, by: AlertRunner.systemUid, type: LogType.meal),
+        ],
+        seen: {},
+        myUid: 'mom',
+        now: DateTime.now(),
+      );
+      expect(alerts.single.kind, AlertKind.missed);
+      expect(alerts.single.logs, hasLength(2));
+    });
+
+    test('taken after a missed alert is marked late', () {
+      final was = log('m1', 480, LogStatus.missed, by: AlertRunner.systemUid);
+      final now = log('m1', 480, LogStatus.taken);
+      final alerts = AlertPlanner.plan(
+        logs: [now],
+        seen: {AlertPlanner.signature(was)},
+        myUid: 'son',
+        now: DateTime.now(),
+      );
+      expect(alerts.single.late, isTrue);
+      final (title, body) = AlertRunner.alertText(alerts.single, 'Mom');
+      expect(title, '✅ Mom took Metformin');
+      expect(body, contains('(late)'));
+    });
+
+    test('old entries are not announced', () {
+      final old = LogModel(
+        id: 'x',
+        dateKey: day,
+        type: LogType.medicine,
+        refId: 'm1',
+        refName: 'Metformin',
+        slotMinutes: 480,
+        status: LogStatus.taken,
+        byUid: 'mom',
+        at: DateTime.now().subtract(const Duration(hours: 7)),
+      );
+      expect(AlertPlanner.plan(logs: [old], seen: {}, myUid: 'son', now: DateTime.now()), isEmpty);
+    });
+
+    test('prune keeps only the given days', () {
+      expect(AlertPlanner.prune({'2026-12-20_a:taken', '2026-12-10_b:taken'}, [day]), {'2026-12-20_a:taken'});
+    });
+  });
+}

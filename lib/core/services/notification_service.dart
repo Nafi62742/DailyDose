@@ -13,7 +13,7 @@ import '../constants/app_constants.dart';
 import '../utils/time_utils.dart';
 
 /// Local, offline reminders on the patient's phone ("Time for Metformin"),
-/// plus rendering of family pushes that arrive while the app is open.
+/// plus family alerts, which each phone works out itself (see AlertRunner).
 ///
 /// Reminders repeat daily via `matchDateTimeComponents: time`, so they keep
 /// firing without the app or the network. They're rebuilt from scratch
@@ -101,7 +101,7 @@ class NotificationService extends GetxService {
     for (final m in medicines.where((m) => m.active)) {
       for (final t in m.times) {
         await _scheduleDaily(
-          id: _idFor('med:${m.id}:$t'),
+          id: idFor('med:${m.id}:$t'),
           minutes: t,
           title: 'notif_time_for'.trParams({'name': m.name}),
           body: [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!].where((s) => s.isNotEmpty).join(' — '),
@@ -111,7 +111,7 @@ class NotificationService extends GetxService {
     }
     for (final meal in meals) {
       await _scheduleDaily(
-        id: _idFor('meal:${meal.id}'),
+        id: idFor('meal:${meal.id}'),
         minutes: meal.timeMinutes,
         title: 'notif_meal_time'.trParams({'name': meal.name}),
         body: 'notif_meal_body'.tr,
@@ -122,10 +122,10 @@ class NotificationService extends GetxService {
 
   Future<void> cancelAll() => _plugin.cancelAll();
 
-  /// Show a push that arrived while the app is in the foreground (the OS
-  /// only displays FCM notifications itself when the app is backgrounded).
-  Future<void> showFamilyUpdate(String? title, String? body) => _plugin.show(
-    id: DateTime.now().millisecondsSinceEpoch ~/ 1000 % 1000000,
+  /// A family alert ("Mom took Metformin"). The same [id] replaces the
+  /// earlier notification, so an alert shown twice appears once.
+  Future<void> showFamilyUpdate(String? title, String? body, {required int id}) => _plugin.show(
+    id: id,
     title: title,
     body: body,
     notificationDetails: const NotificationDetails(
@@ -180,7 +180,7 @@ class NotificationService extends GetxService {
 
   /// Stable 31-bit id from a string key (Dart's String.hashCode is not
   /// guaranteed stable across runs, so use FNV-1a).
-  static int _idFor(String key) {
+  static int idFor(String key) {
     var h = 0x811c9dc5;
     for (final c in key.codeUnits) {
       h ^= c;
