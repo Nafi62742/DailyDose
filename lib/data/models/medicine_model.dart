@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 
+import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
+import 'log_model.dart';
 
 enum FoodTiming {
   any,
@@ -43,6 +45,12 @@ class MedicineModel {
   final String? startDate;
   final String? endDate;
 
+  /// Pills (or doses) left; null when the family doesn't count them.
+  final double? stock;
+
+  /// How much one dose uses up, e.g. 1 tablet, or 0.5 for half a tablet.
+  final double perDose;
+
   const MedicineModel({
     required this.id,
     required this.name,
@@ -55,6 +63,8 @@ class MedicineModel {
     this.createdAt,
     this.startDate,
     this.endDate,
+    this.stock,
+    this.perDose = 1,
   });
 
   factory MedicineModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -72,6 +82,8 @@ class MedicineModel {
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
       startDate: d['startDate'] as String?,
       endDate: d['endDate'] as String?,
+      stock: (d['stock'] as num?)?.toDouble(),
+      perDose: (d['perDose'] as num?)?.toDouble() ?? 1,
     );
   }
 
@@ -85,7 +97,40 @@ class MedicineModel {
     'active': active,
     'startDate': startDate,
     'endDate': endDate,
+    'stock': stock,
+    'perDose': perDose,
   };
+
+  bool get tracksStock => stock != null;
+
+  /// Pills used in a day at the current schedule.
+  double get perDay => times.length * perDose;
+
+  /// Whole days the pills left will last, or null when not counted.
+  int? get daysLeft => stock == null || perDay <= 0 ? null : (stock! / perDay).floor().clamp(0, 9999);
+
+  /// Warn when about [lowDays] days are left.
+  static const lowDays = 3;
+
+  bool get isLow => stock != null && stock! <= perDay * lowDays;
+
+  /// How [stock] changes when a dose's entry goes from [from] to [to]
+  /// (null = no entry): taking it uses [perDose], undoing gives it back.
+  double stockChange(LogStatus? from, LogStatus? to) {
+    double used(LogStatus? s) => s == LogStatus.taken ? perDose : 0;
+    return used(from) - used(to);
+  }
+
+  /// "12" or "7.5": a pill count without a pointless ".0".
+  static String count(double v) => L10n.n(v == v.roundToDouble() ? v.round() : double.parse(v.toStringAsFixed(1)));
+
+  /// "12 left · about 4 days", or null when not counted.
+  String? get stockLabel {
+    if (stock == null) return null;
+    final left = 'stock_left'.trParams({'n': count(stock! < 0 ? 0 : stock!)});
+    final days = daysLeft;
+    return days == null ? left : '$left · ${L10n.tr('stock_days', {'n': days})}';
+  }
 
   /// Whether doses are due on [dateKey]: not stopped, and inside the course.
   /// (`yyyy-MM-dd` strings sort like the dates they are.)

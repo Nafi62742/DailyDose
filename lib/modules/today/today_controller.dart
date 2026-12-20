@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/utils/schedule_builder.dart';
 import '../../data/models/log_model.dart';
+import '../../data/models/medicine_model.dart';
 import '../shell/session_controller.dart';
 
 class TodayController extends GetxController {
@@ -55,6 +56,10 @@ class TodayController extends GetxController {
   int get doneCount => slots.where((x) => x.isDone).length;
   int get attentionCount => slots.where((x) => x.needsAttention).length;
 
+  /// The medicine behind [slot] if its pills are counted.
+  MedicineModel? _counted(ScheduleSlot slot) =>
+      slot.type == LogType.medicine ? s.medicines.firstWhereOrNull((m) => m.id == slot.refId && m.tracksStock) : null;
+
   Future<void> mark(ScheduleSlot slot, LogStatus status) => s.logRepo.mark(
     fid: s.familyId,
     dateKey: _boundKey,
@@ -66,11 +71,22 @@ class TodayController extends GetxController {
     status: status,
     byUid: s.uid,
     byName: s.myName.value,
+    stockChange: _counted(slot)?.stockChange(slot.log?.status, status) ?? 0,
   );
 
   Future<void> undo(ScheduleSlot slot) async {
-    if (slot.log != null) await s.logRepo.clear(s.familyId, slot.log!.id);
+    final log = slot.log;
+    if (log == null) return;
+    await s.logRepo.clear(
+      s.familyId,
+      log.id,
+      stockChange: _counted(slot)?.stockChange(log.status, null) ?? 0,
+      medicineId: slot.refId,
+    );
   }
+
+  /// Current medicines whose pills are about to run out.
+  List<MedicineModel> get lowStock => s.medicines.where((m) => m.isCurrent(s.todayKey) && m.isLow).toList();
 
   @override
   void onClose() {

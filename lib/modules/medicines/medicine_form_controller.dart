@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/medicine_model.dart';
 import '../shell/session_controller.dart';
@@ -14,6 +15,10 @@ class MedicineFormController extends GetxController {
   final dosageCtrl = TextEditingController();
   final prescribedByCtrl = TextEditingController();
   final notesCtrl = TextEditingController();
+
+  /// Optional pill count: how many are left now, and how many one dose uses.
+  final stockCtrl = TextEditingController();
+  final perDoseCtrl = TextEditingController();
   final times = <int>[].obs;
   final foodTiming = FoodTiming.any.obs;
 
@@ -50,6 +55,8 @@ class MedicineFormController extends GetxController {
       foodTiming.value = m.foodTiming;
       startDate.value = m.startDate;
       endDate.value = m.endDate;
+      if (m.stock != null) stockCtrl.text = MedicineModel.count(m.stock! < 0 ? 0 : m.stock!);
+      if (m.perDose != 1) perDoseCtrl.text = MedicineModel.count(m.perDose);
     } else {
       times.assignAll([8 * 60]);
     }
@@ -133,6 +140,12 @@ class MedicineFormController extends GetxController {
       error.value = 'err_med_dates'.tr;
       return;
     }
+    final stock = stockCtrl.text.trim().isEmpty ? null : L10n.parseNumber(stockCtrl.text);
+    final perDose = perDoseCtrl.text.trim().isEmpty ? 1.0 : L10n.parseNumber(perDoseCtrl.text);
+    if ((stockCtrl.text.trim().isNotEmpty && (stock == null || stock < 0)) || perDose == null || perDose <= 0) {
+      error.value = 'err_med_stock'.tr;
+      return;
+    }
     String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final m = MedicineModel(
       id: editing?.id ?? '',
@@ -145,6 +158,8 @@ class MedicineFormController extends GetxController {
       active: editing?.active ?? true,
       startDate: startDate.value,
       endDate: endDate.value,
+      stock: stock,
+      perDose: perDose,
     );
     saving.value = true;
     try {
@@ -167,6 +182,8 @@ class MedicineFormController extends GetxController {
     dosageCtrl.dispose();
     prescribedByCtrl.dispose();
     notesCtrl.dispose();
+    stockCtrl.dispose();
+    perDoseCtrl.dispose();
     super.onClose();
   }
 }

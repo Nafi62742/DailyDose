@@ -123,6 +123,18 @@ class AlertRunner {
         seen.addAll(a.signatures);
       }
     }
+    // Pills running out: everyone hears, once a day, until someone refills.
+    for (final m in AlertPlanner.lowStock(medicines: medicines, dateKey: dateKey, seen: seen)) {
+      final sig = AlertPlanner.lowSignature(dateKey, m.id);
+      if (me?.notify ?? true) {
+        await notifications.showFamilyUpdate(
+          'alert_low_title'.trParams({'name': m.name}),
+          'alert_low_body'.trParams({'left': m.stockLabel ?? ''}),
+          id: NotificationService.idFor(sig),
+        );
+      }
+      seen.add(sig);
+    }
     final yesterday = TimeUtils.dateKey(now.subtract(const Duration(days: 1)));
     seen = AlertPlanner.prune(seen, [dateKey, yesterday]);
     await prefs.setStringList(StorageKeys.alertsSeen, seen.toList());
