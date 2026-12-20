@@ -6,7 +6,7 @@ import '../../core/constants/app_constants.dart';
 ///
 /// ```
 /// joinCodes/{CODE}                  { familyId }
-/// families/{fid}                    { name, patientName, joinCode, utcOffsetMinutes, graceMinutes }
+/// families/{fid}                    { name, patientName, joinCode, utcOffsetMinutes, timeZone, graceMinutes }
 ///   members/{uid}                   { name, role, notify, lang, fcmToken }
 ///   medicines/{id}                  { name, dosage, times[], foodTiming, prescribedBy, notes, active }
 ///   meals/{id}                      { name, timeMinutes }
