@@ -188,7 +188,9 @@ class _Swatch extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
+                        // Stretch: an empty ColoredBox is 0 high otherwise.
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(child: ColoredBox(color: palette.main)),
                             Expanded(child: ColoredBox(color: palette.meal)),

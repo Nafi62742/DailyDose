@@ -62,6 +62,10 @@ detail reads the History tab's 14-day logs instead of running its own query.
 Family → Preferences (`lib/modules/family/screens/preferences_view.dart`) holds everything a person sets for their own phone:
 
 - **Theme colours:** five palettes shown as round swatches, like Remindly's theme picker (`AppPalette` in `lib/app/theme/app_palettes.dart`, stored as `theme_palette`). Each has a main colour (medicines, buttons) and a meal colour; `AppTheme.of(palette, brightness)` builds the theme.
+  - Badges, chips and the nav capsule use soft *tonal spot* containers: mint for medicines, peach for meals. The one big card per screen (Today's progress, the Family profile) uses `AppColors.hero`, the brand colour itself in light mode and a deep shade of it in dark mode.
+  - Light mode puts white cards on a lightly tinted page; dark mode lifts cards one step above the page.
+  - Dose states (`AppColors.taken / skipped / missed / late`) have separate light and dark values. Read them with `AppColors.of(context)`.
+  - `test/theme_contrast_test.dart` checks every palette in light and dark: text and status colours must reach 4.5:1 on cards.
 - **Light or dark:** same as phone, light or dark (`ThemeService`, stored as `theme_mode`; `GetMaterialApp.themeMode` in `main.dart`).
 - **Text size:** with a live preview (`TextSizeService`).
 - **Language:** English or Bangla (`LanguageService`).
@@ -111,7 +115,7 @@ Screens are built from these instead of their own copies:
 |---|---|
 | `InfoCard` | Tappable card: leading badge, title, subtitles, extra content, chevron. Used for medicine cards, History day cards, onboarding role cards and the Family profile |
 | `IconAvatar` (`.medicine`, `.meal`, `.forType`), `InitialAvatar` | Round icon badges, and a person's first letter |
-| `StatusChip`, `SlotState.style`, `LogStatus.color` / `.label` | The one status colour and label mapping |
+| `StatusChip`, `SlotState.style`, `LogStatus.color(context)` / `.label` | The one status colour and label mapping |
 | `DoseActions` | Taken / Skip buttons that stack when they don't fit |
 | `SlotTile` | One dose or meal (Today, day page) |
 | `SectionHeader`, `TileGroup`, `TileIcon`, `NavTile` | Section titles and settings-style groups |

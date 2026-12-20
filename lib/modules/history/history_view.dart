@@ -32,13 +32,13 @@ class HistoryView extends GetView<HistoryController> {
                 _Stat(
                   label: 'hist_taken_pct'.tr,
                   value: adherence == null ? '—' : '${L10n.n((adherence * 100).round())}%',
-                  color: StatusColors.taken,
+                  color: AppColors.of(context).taken,
                   icon: Icons.check_circle_rounded,
                 ),
                 _Stat(
                   label: L10n.tr('hist_missed_days', {'n': HistoryController.days}),
                   value: L10n.n(controller.missedCount),
-                  color: StatusColors.missed,
+                  color: AppColors.of(context).missed,
                   icon: Icons.warning_amber_rounded,
                 ),
               ],
@@ -75,7 +75,7 @@ class _DayCard extends StatelessWidget {
     return InfoCard(
       leading: Icon(
         day.missed > 0 ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
-        color: day.missed > 0 ? StatusColors.missed : StatusColors.taken,
+        color: day.missed > 0 ? AppColors.of(context).missed : AppColors.of(context).taken,
         size: AppScale.size(context, 24),
       ),
       title: TimeUtils.friendlyDay(day.dateKey, today),
@@ -93,17 +93,17 @@ class _DayCard extends StatelessWidget {
               if (day.done > 0)
                 Expanded(
                   flex: day.done,
-                  child: Container(color: StatusColors.taken),
+                  child: Container(color: AppColors.of(context).taken),
                 ),
               if (day.skipped > 0)
                 Expanded(
                   flex: day.skipped,
-                  child: Container(color: StatusColors.skipped),
+                  child: Container(color: AppColors.of(context).skipped),
                 ),
               if (day.missed > 0)
                 Expanded(
                   flex: day.missed,
-                  child: Container(color: StatusColors.missed),
+                  child: Container(color: AppColors.of(context).missed),
                 ),
               if (total == 0) const Spacer(),
             ],

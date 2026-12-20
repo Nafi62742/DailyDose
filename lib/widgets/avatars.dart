@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/utils/app_scale.dart';
 import '../data/models/log_model.dart';
 
-/// Round icon badge. Medicines are teal-ish (secondary), meals coral
-/// (tertiary), like the pill and spoon in the logo. Grows with the text size.
+/// Round icon badge. Medicines are mint (primary container), meals peach
+/// (tertiary container), like the pill and spoon in the logo. Grows with the text size.
 class IconAvatar extends StatelessWidget {
   final IconData icon;
   final Color background;
@@ -23,8 +23,8 @@ class IconAvatar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return IconAvatar(
       icon: Icons.medication_rounded,
-      background: cs.secondaryContainer,
-      foreground: cs.onSecondaryContainer,
+      background: cs.primaryContainer,
+      foreground: cs.onPrimaryContainer,
       radius: radius,
     );
   }

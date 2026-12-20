@@ -79,7 +79,7 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'md_status_stopped'.tr,
-                            style: t.textTheme.labelLarge?.copyWith(color: StatusColors.late),
+                            style: t.textTheme.labelLarge?.copyWith(color: AppColors.of(context).late),
                           ),
                         ),
                     ],
@@ -116,7 +116,7 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                 ListTile(
                   leading: AppScale.lead(
                     context,
-                    TileIcon(Icons.medication_liquid_rounded, color: m.isLow ? StatusColors.missed : null),
+                    TileIcon(Icons.medication_liquid_rounded, color: m.isLow ? AppColors.of(context).missed : null),
                   ),
                   title: Text(m.stockLabel ?? 'md_stock_off'.tr),
                   subtitle: Text(
@@ -125,7 +125,7 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                         : m.isLow
                         ? 'stock_low'.tr
                         : L10n.tr('md_stock_per_dose', {'n': MedicineModel.count(m.perDose)}),
-                    style: m.isLow ? TextStyle(color: StatusColors.missed, fontWeight: FontWeight.w700) : null,
+                    style: m.isLow ? TextStyle(color: AppColors.of(context).missed, fontWeight: FontWeight.w700) : null,
                   ),
                 ),
                 Padding(
@@ -203,7 +203,7 @@ class _DoseStrip extends StatelessWidget {
                 child: Container(
                   width: AppScale.size(context, 22),
                   height: AppScale.size(context, 22),
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: l.status.color),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: l.status.color(context)),
                 ),
               ),
           ],

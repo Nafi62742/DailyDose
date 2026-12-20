@@ -20,25 +20,42 @@ class AppTheme {
   static ThemeData get dark => of(AppPalette.dailyDose, Brightness.dark);
 
   static ThemeData of(AppPalette palette, Brightness b) {
-    // Fidelity keeps the primary close to the logo's teal instead of a muted
-    // tone of it. Coral comes in as the tertiary colour, which the app uses
-    // for meals (medicines use secondary), so the logo's pill/spoon split
-    // carries through.
-    final teal = ColorScheme.fromSeed(
-      seedColor: palette.main,
-      brightness: b,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    final dark = b == Brightness.dark;
+    // Tonal spot gives soft containers (badges, chips, the nav capsule) with
+    // strong text on them. The meal colour comes in as the tertiary colour,
+    // so medicines (primary) and meals (tertiary) keep the logo's pill/spoon
+    // split: mint and peach.
+    ColorScheme seed(Color c, [DynamicSchemeVariant v = DynamicSchemeVariant.tonalSpot]) =>
+        ColorScheme.fromSeed(seedColor: c, brightness: b, dynamicSchemeVariant: v);
+    final main = seed(palette.main);
+    final meal = seed(palette.meal);
+    // Fidelity keeps the brand colour itself, for the one big card per
+    // screen (Today's progress, the Family profile).
+    final brand = seed(palette.main, DynamicSchemeVariant.fidelity);
+
+    var scheme = main.copyWith(
+      tertiary: meal.primary,
+      onTertiary: meal.onPrimary,
+      tertiaryContainer: meal.primaryContainer,
+      onTertiaryContainer: meal.onPrimaryContainer,
     );
-    final coral = ColorScheme.fromSeed(
-      seedColor: palette.meal,
-      brightness: b,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-    );
-    final scheme = teal.copyWith(
-      tertiary: coral.primary,
-      onTertiary: coral.onPrimary,
-      tertiaryContainer: coral.primaryContainer,
-      onTertiaryContainer: coral.onPrimaryContainer,
+    // Cards stand out from the page: white cards on a lightly tinted page,
+    // or lifted grey cards on a dark page.
+    scheme = dark
+        ? scheme.copyWith(surfaceContainerLow: main.surfaceContainer, surfaceContainer: main.surfaceContainerHigh)
+        : scheme.copyWith(
+            surface: Color.alphaBlend(main.primary.withValues(alpha: 0.05), const Color(0xFFF7F8F8)),
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: Colors.white,
+          );
+
+    final colors = AppColors(
+      hero: dark ? main.primaryContainer : brand.primaryContainer,
+      onHero: dark ? main.onPrimaryContainer : brand.onPrimaryContainer,
+      taken: dark ? const Color(0xFF8BD69A) : const Color(0xFF256B29),
+      skipped: scheme.outline,
+      missed: scheme.error,
+      late: dark ? const Color(0xFFFFB86B) : const Color(0xFFA14A00),
     );
 
     final base = ThemeData(
@@ -59,6 +76,8 @@ class AppTheme {
     const radius = BorderRadius.all(Radius.circular(16));
 
     return base.copyWith(
+      extensions: [colors],
+      scaffoldBackgroundColor: scheme.surface,
       textTheme: text,
       iconTheme: const IconThemeData(size: 24),
       appBarTheme: AppBarTheme(
@@ -132,10 +151,52 @@ class AppTheme {
   );
 }
 
-/// Status colours shared by the Today and History screens.
-class StatusColors {
-  static const taken = Color(0xFF2E7D32);
-  static const skipped = Color(0xFF757575);
-  static const missed = Color(0xFFC62828);
-  static const late = Color(0xFFEF6C00);
+/// Colours beyond Material's scheme, worked out for light and dark so text
+/// in them stays readable on cards (4.5:1 or better).
+///
+/// [hero] / [onHero]: the one big brand-coloured card on a screen.
+/// The rest are dose states, shared by Today, History and the medicine page.
+class AppColors extends ThemeExtension<AppColors> {
+  const AppColors({
+    required this.hero,
+    required this.onHero,
+    required this.taken,
+    required this.skipped,
+    required this.missed,
+    required this.late,
+  });
+
+  final Color hero;
+  final Color onHero;
+  final Color taken;
+  final Color skipped;
+  final Color missed;
+  final Color late;
+
+  static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
+
+  @override
+  AppColors copyWith({Color? hero, Color? onHero, Color? taken, Color? skipped, Color? missed, Color? late}) =>
+      AppColors(
+        hero: hero ?? this.hero,
+        onHero: onHero ?? this.onHero,
+        taken: taken ?? this.taken,
+        skipped: skipped ?? this.skipped,
+        missed: missed ?? this.missed,
+        late: late ?? this.late,
+      );
+
+  @override
+  AppColors lerp(AppColors? other, double t) {
+    if (other == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppColors(
+      hero: l(hero, other.hero),
+      onHero: l(onHero, other.onHero),
+      taken: l(taken, other.taken),
+      skipped: l(skipped, other.skipped),
+      missed: l(missed, other.missed),
+      late: l(late, other.late),
+    );
+  }
 }

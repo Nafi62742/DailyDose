@@ -38,7 +38,9 @@ class SlotTile extends StatelessWidget {
     final chipBelow = AppScale.of(context) > 1.3;
 
     return Card(
-      color: slot.needsAttention ? StatusColors.missed.withValues(alpha: 0.08) : t.colorScheme.surfaceContainerLow,
+      color: slot.needsAttention
+          ? AppColors.of(context).missed.withValues(alpha: 0.08)
+          : t.colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         child: Column(
