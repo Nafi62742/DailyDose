@@ -246,6 +246,15 @@ class AppTranslations extends Translations {
     'alert_missed_meal': "⚠️ @patient hasn't had @name",
     'alert_missed_many': '⚠️ @patient missed @n items',
     'alert_missed_body': '@list — not marked yet. Maybe give a call?',
+    'med_course': 'How long',
+    'med_course_ongoing': 'No end date',
+    'med_course_days': '@n days',
+    'med_starts': 'Starts',
+    'med_ends': 'Ends',
+    'med_until': 'Until @date',
+    'med_starts_on': 'Starts @date',
+    'med_finished_on': 'Finished @date',
+    'err_med_dates': 'The end date is before the start date.',
   };
 
   static const bn = <String, String>{
@@ -478,5 +487,14 @@ class AppTranslations extends Translations {
     'alert_missed_meal': '⚠️ @patient এখনো @name খাননি',
     'alert_missed_many': '⚠️ @patient-এর @nটি বাদ পড়েছে',
     'alert_missed_body': '@list — এখনো চিহ্নিত হয়নি। একবার ফোন করে দেখবেন?',
+    'med_course': 'কতদিন',
+    'med_course_ongoing': 'শেষ তারিখ নেই',
+    'med_course_days': '@n দিন',
+    'med_starts': 'শুরু',
+    'med_ends': 'শেষ',
+    'med_until': '@date পর্যন্ত',
+    'med_starts_on': '@date থেকে শুরু',
+    'med_finished_on': '@date-এ শেষ হয়েছে',
+    'err_med_dates': 'শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।',
   };
 }

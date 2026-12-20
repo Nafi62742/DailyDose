@@ -45,6 +45,7 @@ class TodayController extends GetxController {
         logs: logs,
         nowMinutes: now.hour * 60 + now.minute,
         graceMinutes: s.family.value?.graceMinutes ?? 30,
+        day: _boundKey,
       ),
     );
   }

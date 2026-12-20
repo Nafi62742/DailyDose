@@ -16,6 +16,13 @@ class MedicineFormController extends GetxController {
   final notesCtrl = TextEditingController();
   final times = <int>[].obs;
   final foodTiming = FoodTiming.any.obs;
+
+  /// Course dates (`yyyy-MM-dd`); null start = from today, null end = no end.
+  final startDate = RxnString();
+  final endDate = RxnString();
+
+  /// Quick course lengths, in days ("For 7 days" ends 6 days after the start).
+  static const courseLengths = [5, 7, 10, 14];
   final saving = false.obs;
   final error = RxnString();
 
@@ -41,6 +48,8 @@ class MedicineFormController extends GetxController {
       notesCtrl.text = m.notes ?? '';
       times.assignAll(m.times);
       foodTiming.value = m.foodTiming;
+      startDate.value = m.startDate;
+      endDate.value = m.endDate;
     } else {
       times.assignAll([8 * 60]);
     }
@@ -67,6 +76,48 @@ class MedicineFormController extends GetxController {
 
   void removeTime(int m) => times.remove(m);
 
+  String get _today => s.todayKey;
+
+  /// The course's first day: the chosen start, else today.
+  String get effectiveStart => startDate.value ?? _today;
+
+  /// Days in the course (start and end included), or null with no end date.
+  int? get courseDays {
+    final end = endDate.value;
+    if (end == null) return null;
+    return TimeUtils.parseDateKey(end).difference(TimeUtils.parseDateKey(effectiveStart)).inDays + 1;
+  }
+
+  void setCourseLength(int? days) {
+    endDate.value = days == null
+        ? null
+        : TimeUtils.dateKey(TimeUtils.parseDateKey(effectiveStart).add(Duration(days: days - 1)));
+  }
+
+  Future<String?> _pickDay(BuildContext context, String initial, {String? first}) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: TimeUtils.parseDateKey(initial),
+      firstDate: TimeUtils.parseDateKey(first ?? '2020-01-01'),
+      lastDate: DateTime(2100),
+    );
+    return picked == null ? null : TimeUtils.dateKey(picked);
+  }
+
+  Future<void> pickStart(BuildContext context) async {
+    final length = courseDays;
+    final picked = await _pickDay(context, effectiveStart);
+    if (picked == null) return;
+    startDate.value = picked == _today ? null : picked;
+    // Keep the same course length when the start moves.
+    if (length != null) setCourseLength(length);
+  }
+
+  Future<void> pickEnd(BuildContext context) async {
+    final picked = await _pickDay(context, endDate.value ?? effectiveStart, first: effectiveStart);
+    if (picked != null) endDate.value = picked;
+  }
+
   Future<void> save() async {
     error.value = null;
     final name = nameCtrl.text.trim();
@@ -76,6 +127,10 @@ class MedicineFormController extends GetxController {
     }
     if (times.isEmpty) {
       error.value = 'err_med_times'.tr;
+      return;
+    }
+    if (endDate.value != null && endDate.value!.compareTo(effectiveStart) < 0) {
+      error.value = 'err_med_dates'.tr;
       return;
     }
     String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -88,6 +143,8 @@ class MedicineFormController extends GetxController {
       prescribedBy: opt(prescribedByCtrl),
       notes: opt(notesCtrl),
       active: editing?.active ?? true,
+      startDate: startDate.value,
+      endDate: endDate.value,
     );
     saving.value = true;
     try {

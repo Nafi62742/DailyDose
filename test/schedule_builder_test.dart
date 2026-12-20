@@ -104,4 +104,44 @@ void main() {
     expect(sections.map((e) => e.$1), [DaySection.morning, DaySection.evening]);
     expect(sections.first.$2.map((s) => s.title), ['Breakfast', 'Metformin']);
   });
+
+  group('medicine courses', () {
+    final course = MedicineModel(
+      id: 'c',
+      name: 'Amoxicillin',
+      dosage: '',
+      times: const [9 * 60],
+      startDate: '2026-12-14',
+      endDate: '2026-12-18',
+    );
+    List<String> titlesOn(String d) => buildSchedule(
+      medicines: [course],
+      meals: const [],
+      logs: const [],
+      nowMinutes: 0,
+      graceMinutes: 30,
+      day: d,
+    ).map((s) => s.title).toList();
+
+    test('doses only show inside the course', () {
+      expect(titlesOn('2026-12-13'), isEmpty);
+      expect(titlesOn('2026-12-14'), ['Amoxicillin']);
+      expect(titlesOn('2026-12-18'), ['Amoxicillin']);
+      expect(titlesOn('2026-12-19'), isEmpty);
+    });
+
+    test('finished and not-started states', () {
+      expect(course.isFinished('2026-12-19'), isTrue);
+      expect(course.isCurrent('2026-12-19'), isFalse);
+      expect(course.startsLater('2026-12-13'), isTrue);
+      expect(course.isCurrent('2026-12-13'), isTrue);
+    });
+
+    test('labels', () {
+      expect(course.courseLabel('2026-12-15'), 'Until 18 Dec');
+      expect(course.courseLabel('2026-12-19'), 'Finished 18 Dec');
+      expect(course.courseLabel('2026-12-10'), 'Starts 14 Dec · Until 18 Dec');
+      expect(metformin.courseLabel('2026-12-15'), isNull);
+    });
+  });
 }

@@ -33,16 +33,18 @@ class ScheduleSlot {
 /// day's logs. Pure function, so it's unit-tested without Firebase.
 ///
 /// [nowMinutes] is null for a past day (nothing is upcoming), otherwise the
-/// current minutes since midnight in the patient's timezone.
+/// current minutes since midnight in the patient's timezone. [day] is the
+/// `yyyy-MM-dd` key of the day being built, for medicine courses.
 List<ScheduleSlot> buildSchedule({
   required List<MedicineModel> medicines,
   required List<MealModel> meals,
   required List<LogModel> logs,
   required int? nowMinutes,
   required int graceMinutes,
+  String? day,
 }) {
   final byId = {for (final l in logs) l.id: l};
-  final dateKey = logs.isEmpty ? '' : logs.first.dateKey;
+  final dateKey = day ?? (logs.isEmpty ? '' : logs.first.dateKey);
   final slots = <ScheduleSlot>[];
 
   SlotState stateFor(LogModel? log, int minutes) {
@@ -72,7 +74,8 @@ List<ScheduleSlot> buildSchedule({
     return null;
   }
 
-  for (final m in medicines.where((m) => m.active)) {
+  // A course (start/end dates) only shows on its own days.
+  for (final m in medicines.where((m) => dateKey.isEmpty ? m.active : m.runsOn(dateKey))) {
     for (final t in m.times) {
       final log = find(LogType.medicine, m.id, t);
       slots.add(

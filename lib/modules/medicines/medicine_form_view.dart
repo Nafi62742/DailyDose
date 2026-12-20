@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/utils/app_scale.dart';
+import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/medicine_model.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/labeled_field.dart';
 import '../../widgets/page_app_bar.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/wrap_text.dart';
 import 'medicine_form_controller.dart';
 
@@ -74,6 +77,56 @@ class MedicineFormView extends GetView<MedicineFormController> {
                     selected: controller.foodTiming.value == f,
                     onSelected: (_) => controller.foodTiming.value = f,
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('med_course'.tr, style: t.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Obx(() {
+            final days = controller.courseDays;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: WrapText('med_course_ongoing'.tr),
+                  selected: days == null,
+                  onSelected: (_) => controller.setCourseLength(null),
+                ),
+                for (final n in MedicineFormController.courseLengths)
+                  ChoiceChip(
+                    label: WrapText(L10n.tr('med_course_days', {'n': n})),
+                    selected: days == n,
+                    onSelected: (_) => controller.setCourseLength(n),
+                  ),
+              ],
+            );
+          }),
+          const SizedBox(height: 12),
+          Obx(
+            () => TileGroup(
+              children: [
+                ListTile(
+                  leading: AppScale.lead(context, const TileIcon(Icons.play_arrow_rounded)),
+                  title: Text('med_starts'.tr),
+                  subtitle: Text(
+                    controller.startDate.value == null ? 'today'.tr : TimeUtils.shortDate(controller.startDate.value!),
+                  ),
+                  trailing: const Icon(Icons.edit_calendar_rounded),
+                  onTap: () => controller.pickStart(context),
+                ),
+                ListTile(
+                  leading: AppScale.lead(context, const TileIcon(Icons.flag_rounded)),
+                  title: Text('med_ends'.tr),
+                  subtitle: Text(
+                    controller.endDate.value == null
+                        ? 'med_course_ongoing'.tr
+                        : TimeUtils.shortDate(controller.endDate.value!),
+                  ),
+                  trailing: const Icon(Icons.edit_calendar_rounded),
+                  onTap: () => controller.pickEnd(context),
+                ),
               ],
             ),
           ),

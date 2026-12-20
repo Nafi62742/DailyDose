@@ -59,12 +59,13 @@ class _MedicineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final today = Get.find<MedicinesController>().s.todayKey;
     return Opacity(
-      opacity: m.active ? 1 : 0.6,
+      opacity: m.isCurrent(today) ? 1 : 0.6,
       child: InfoCard(
         leading: Hero(tag: 'med-${m.id}', child: IconAvatar.medicine(context, radius: 20)),
         title: m.name,
-        subtitles: [m.subtitle],
+        subtitles: [m.subtitle, m.courseLabel(today) ?? ''],
         below: Text(
           m.times.map(TimeUtils.format).join('  ·  '),
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary),

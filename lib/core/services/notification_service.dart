@@ -99,19 +99,47 @@ class NotificationService extends GetxService {
   }
 
   Future<void> rescheduleAll({required List<MedicineModel> medicines, required List<MealModel> meals}) async {
-    await _plugin.cancelAll();
+    // Pending alarms only: alerts already on screen stay there.
+    await _plugin.cancelAllPendingNotifications();
     final canExact = Platform.isAndroid ? await _android?.canScheduleExactNotifications() ?? false : true;
     final mode = canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
 
-    for (final m in medicines.where((m) => m.active)) {
+    // This runs on the patient's phone, so its own date is the patient's.
+    final today = TimeUtils.dateKey(DateTime.now());
+    for (final m in medicines.where((m) => m.active && !m.isFinished(today))) {
+      final title = 'notif_time_for'.trParams({'name': m.name});
+      final body = [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!].where((s) => s.isNotEmpty).join(' — ');
+      final first = m.startsLater(today) ? m.startDate! : today;
       for (final t in m.times) {
-        await _scheduleDaily(
-          id: idFor('med:${m.id}:$t'),
-          minutes: t,
-          title: 'notif_time_for'.trParams({'name': m.name}),
-          body: [m.subtitle, if (m.notes?.isNotEmpty ?? false) m.notes!].where((s) => s.isNotEmpty).join(' — '),
-          mode: mode,
-        );
+        if (m.endDate == null) {
+          // No end: one repeating alarm, first ringing on the start day.
+          await _scheduleDaily(
+            id: idFor('med:${m.id}:$t'),
+            minutes: t,
+            title: title,
+            body: body,
+            mode: mode,
+            from: first,
+          );
+          continue;
+        }
+        // A course: one alarm per day, so they stop on the end date. Long
+        // courses get the next [_courseWindow] days; the app and the
+        // background check reschedule daily, so the window keeps moving.
+        var day = TimeUtils.parseDateKey(first);
+        final end = TimeUtils.parseDateKey(m.endDate!);
+        for (var i = 0; i < _courseWindow && !day.isAfter(end); i++) {
+          final key = TimeUtils.dateKey(day);
+          await _scheduleOnce(
+            id: idFor('med:${m.id}:$t:$key'),
+            day: day,
+            minutes: t,
+            title: title,
+            body: body,
+            mode: mode,
+          );
+          day = DateTime(day.year, day.month, day.day + 1);
+        }
       }
     }
     for (final meal in meals) {
@@ -146,17 +174,49 @@ class NotificationService extends GetxService {
     ),
   );
 
+  /// Days of a course scheduled ahead (Android allows ~500 alarms in all).
+  static const _courseWindow = 21;
+
   Future<void> _scheduleDaily({
     required int id,
     required int minutes,
     required String title,
     required String body,
     required AndroidScheduleMode mode,
+    String? from,
   }) async {
     final now = tz.TZDateTime.now(tz.local);
     final t = TimeUtils.fromMinutes(minutes);
-    var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, t.hour, t.minute);
-    if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+    final start = from == null ? now : TimeUtils.parseDateKey(from);
+    var when = tz.TZDateTime(tz.local, start.year, start.month, start.day, t.hour, t.minute);
+    while (!when.isAfter(now)) {
+      when = tz.TZDateTime(tz.local, when.year, when.month, when.day + 1, t.hour, t.minute);
+    }
+    await _schedule(id: id, when: when, title: title, body: body, mode: mode, repeatDaily: true);
+  }
+
+  Future<void> _scheduleOnce({
+    required int id,
+    required DateTime day,
+    required int minutes,
+    required String title,
+    required String body,
+    required AndroidScheduleMode mode,
+  }) async {
+    final t = TimeUtils.fromMinutes(minutes);
+    final when = tz.TZDateTime(tz.local, day.year, day.month, day.day, t.hour, t.minute);
+    if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+    await _schedule(id: id, when: when, title: title, body: body, mode: mode, repeatDaily: false);
+  }
+
+  Future<void> _schedule({
+    required int id,
+    required tz.TZDateTime when,
+    required String title,
+    required String body,
+    required AndroidScheduleMode mode,
+    required bool repeatDaily,
+  }) async {
     try {
       await _plugin.zonedSchedule(
         id: id,
@@ -164,7 +224,7 @@ class NotificationService extends GetxService {
         title: title,
         body: body,
         androidScheduleMode: mode,
-        matchDateTimeComponents: DateTimeComponents.time,
+        matchDateTimeComponents: repeatDaily ? DateTimeComponents.time : null,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             AppConstants.reminderChannelId,
