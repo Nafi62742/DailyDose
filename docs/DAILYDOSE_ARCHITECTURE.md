@@ -140,9 +140,10 @@ screens to it.
 
 ## Navigation bar
 
-`widgets/app_nav_bar.dart` — a floating, rounded bar (72 dp tall, large
-touch targets). The selected tab expands into a tinted capsule with its icon
-and label. The others show an icon and a small label. Today shows a red badge
+`widgets/app_nav_bar.dart` — a floating, rounded bar (76 dp tall, large
+touch targets). All tabs are the same width. The selected tab shows a tinted
+capsule behind its icon and a bold label under it. Labels stay on one line
+and shrink to fit instead of wrapping. Today shows a red badge
 counting late or missed items. Taps give a light haptic.
 
 ## The three notification paths
