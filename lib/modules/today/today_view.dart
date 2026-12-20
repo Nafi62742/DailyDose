@@ -126,9 +126,10 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final pct = total == 0 ? 0.0 : done / total;
-    final on = t.colorScheme.onPrimaryContainer;
+    final c = AppColors.of(context);
+    final on = c.onHero;
     return Card(
-      color: t.colorScheme.primaryContainer,
+      color: c.hero,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
@@ -143,7 +144,8 @@ class _ProgressCard extends StatelessWidget {
                     value: pct,
                     strokeWidth: 7,
                     strokeCap: StrokeCap.round,
-                    backgroundColor: on.withValues(alpha: 0.12),
+                    color: on,
+                    backgroundColor: on.withValues(alpha: 0.2),
                   ),
                   Padding(
                     // FittedBox keeps "100%" inside the ring at any text size.
@@ -151,7 +153,7 @@ class _ProgressCard extends StatelessWidget {
                     child: FittedBox(
                       child: Text(
                         '${L10n.n((pct * 100).round())}%',
-                        style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: on),
                       ),
                     ),
                   ),
@@ -195,10 +197,10 @@ class _LowStockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return InfoCard(
-      color: StatusColors.missed.withValues(alpha: 0.08),
-      leading: const Icon(Icons.inventory_2_outlined, color: StatusColors.missed, size: 28),
+      color: AppColors.of(context).missed.withValues(alpha: 0.08),
+      leading: Icon(Icons.inventory_2_outlined, color: AppColors.of(context).missed, size: 28),
       title: 'stock_low_today'.tr,
-      titleStyle: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: StatusColors.missed),
+      titleStyle: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.of(context).missed),
       subtitles: [for (final m in medicines) '${m.name}: ${m.stockLabel ?? ''}'],
       onTap: () => medicines.length == 1
           ? Get.toNamed(AppRoutes.medicineDetail, arguments: medicines.single.id)

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
 import '../../core/services/text_size_service.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/services/theme_service.dart';
 import '../../core/utils/l10n.dart';
 import '../../data/models/member_model.dart';
@@ -28,24 +29,25 @@ class FamilyView extends GetView<FamilyController> {
         final langLabel = s.language.code.value == 'bn' ? 'বাংলা' : 'English';
         final textSize = Get.find<TextSizeService>();
         final theme = Get.find<ThemeService>();
+        final hero = AppColors.of(context);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
             // ---- Profile ----
             InfoCard(
-              color: t.colorScheme.primaryContainer,
+              color: hero.hero,
               padding: const EdgeInsets.all(20),
               leading: InitialAvatar(
                 s.myName.value,
                 radius: 28,
-                background: t.colorScheme.primary,
-                foreground: t.colorScheme.onPrimary,
+                background: hero.onHero.withValues(alpha: 0.18),
+                foreground: hero.onHero,
               ),
               title: s.myName.value,
-              titleStyle: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+              titleStyle: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: hero.onHero),
               subtitles: ['${s.storage.role.label} · ${family?.patientName ?? ''}'],
-              subtitleStyle: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onPrimaryContainer),
-              trailing: Icon(Icons.edit_outlined, color: t.colorScheme.onPrimaryContainer),
+              subtitleStyle: t.textTheme.bodyMedium?.copyWith(color: hero.onHero),
+              trailing: Icon(Icons.edit_outlined, color: hero.onHero),
               onTap: controller.editName,
             ),
 

@@ -80,7 +80,7 @@ class _MedicineCard extends StatelessWidget {
                 child: Text(
                   m.isLow ? 'stock_low_label'.trParams({'left': stock}) : stock,
                   style: t.textTheme.bodySmall?.copyWith(
-                    color: m.isLow ? StatusColors.missed : t.colorScheme.onSurfaceVariant,
+                    color: m.isLow ? AppColors.of(context).missed : t.colorScheme.onSurfaceVariant,
                     fontWeight: m.isLow ? FontWeight.w700 : null,
                   ),
                 ),

@@ -9,20 +9,20 @@ import '../data/models/log_model.dart';
 /// list, History and the medicine page.
 extension SlotStateStyle on SlotState {
   (Color, String) style(BuildContext context, {bool meal = false}) => switch (this) {
-    SlotState.taken => (StatusColors.taken, (meal ? 'st_ate' : 'st_taken').tr),
-    SlotState.skipped => (StatusColors.skipped, 'st_skipped'.tr),
-    SlotState.missed => (StatusColors.missed, 'st_missed'.tr),
-    SlotState.late => (StatusColors.late, 'st_late'.tr),
+    SlotState.taken => (AppColors.of(context).taken, (meal ? 'st_ate' : 'st_taken').tr),
+    SlotState.skipped => (AppColors.of(context).skipped, 'st_skipped'.tr),
+    SlotState.missed => (AppColors.of(context).missed, 'st_missed'.tr),
+    SlotState.late => (AppColors.of(context).late, 'st_late'.tr),
     SlotState.due => (Theme.of(context).colorScheme.primary, 'st_due'.tr),
     SlotState.upcoming => (Theme.of(context).colorScheme.outline, 'st_later'.tr),
   };
 }
 
 extension LogStatusStyle on LogStatus {
-  Color get color => switch (this) {
-    LogStatus.taken => StatusColors.taken,
-    LogStatus.skipped => StatusColors.skipped,
-    LogStatus.missed => StatusColors.missed,
+  Color color(BuildContext context) => switch (this) {
+    LogStatus.taken => AppColors.of(context).taken,
+    LogStatus.skipped => AppColors.of(context).skipped,
+    LogStatus.missed => AppColors.of(context).missed,
   };
 
   String label({bool meal = false}) => switch (this) {
@@ -41,7 +41,7 @@ class StatusChip extends StatelessWidget {
   /// For a dose that may not have a log yet: shows "—" in grey.
   factory StatusChip.forLog(BuildContext context, LogStatus? status, {Key? key}) => status == null
       ? StatusChip(key: key, color: Theme.of(context).colorScheme.outline, label: '—')
-      : StatusChip(key: key, color: status.color, label: status.label());
+      : StatusChip(key: key, color: status.color(context), label: status.label());
 
   @override
   Widget build(BuildContext context) => Container(
