@@ -19,6 +19,15 @@ class L10n {
     }).join();
   }
 
+  /// Reads a number typed in either language's digits ("৭.৫" or "7,5").
+  static double? parseNumber(String s) {
+    var t = s.trim().replaceAll(',', '.');
+    for (var i = 0; i < 10; i++) {
+      t = t.replaceAll(_bnDigits[i], '$i');
+    }
+    return double.tryParse(t);
+  }
+
   /// `'key'.trParams` with every numeric argument localized.
   static String tr(String key, Map<String, Object> params) =>
       key.trParams(params.map((k, v) => MapEntry(k, v is num ? n(v) : v.toString())));

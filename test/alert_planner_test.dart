@@ -153,4 +153,35 @@ void main() {
       expect(AlertPlanner.prune({'2026-12-20_a:taken', '2026-12-10_b:taken'}, [day]), {'2026-12-20_a:taken'});
     });
   });
+
+  group('pill count', () {
+    final counted = MedicineModel(id: 'p', name: 'Pills', dosage: '', times: const [480, 1200], stock: 10);
+
+    test('taking a dose uses it, undoing gives it back', () {
+      expect(counted.stockChange(null, LogStatus.taken), -1);
+      expect(counted.stockChange(LogStatus.taken, null), 1);
+      expect(counted.stockChange(LogStatus.taken, LogStatus.skipped), 1);
+      expect(counted.stockChange(LogStatus.missed, LogStatus.skipped), 0);
+    });
+
+    test('days left and running low', () {
+      expect(counted.daysLeft, 5);
+      expect(counted.isLow, isFalse);
+      final low = MedicineModel(id: 'p', name: 'Pills', dosage: '', times: const [480, 1200], stock: 6);
+      expect(low.isLow, isTrue);
+      expect(low.stockLabel, '6 left · about 3 days');
+      final half = MedicineModel(id: 'h', name: 'Half', dosage: '', times: const [480], stock: 7.5, perDose: 0.5);
+      expect(half.daysLeft, 15);
+      expect(half.stockLabel, '7.5 left · about 15 days');
+    });
+
+    test('a low medicine is announced once per day', () {
+      final low = MedicineModel(id: 'p', name: 'Pills', dosage: '', times: const [480], stock: 1);
+      expect(AlertPlanner.lowStock(medicines: [low, counted], dateKey: day, seen: {}).single.id, 'p');
+      expect(
+        AlertPlanner.lowStock(medicines: [low], dateKey: day, seen: {AlertPlanner.lowSignature(day, 'p')}),
+        isEmpty,
+      );
+    });
+  });
 }

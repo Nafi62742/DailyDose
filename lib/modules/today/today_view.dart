@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../app/theme/app_theme.dart';
+import '../../data/models/medicine_model.dart';
+import '../../widgets/info_card.dart';
+import '../shell/main_shell_controller.dart';
 import '../../core/utils/app_scale.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
@@ -55,6 +59,13 @@ class TodayView extends GetView<TodayController> {
                   ),
                 ),
               ),
+              if (controller.lowStock.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: _LowStockCard(medicines: controller.lowStock),
+                  ),
+                ),
               if (loading)
                 const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
               else if (slots.isEmpty)
@@ -171,6 +182,27 @@ class _ProgressCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Running low: Metformin, 4 left". Taps through to buy more / refill.
+class _LowStockCard extends StatelessWidget {
+  final List<MedicineModel> medicines;
+  const _LowStockCard({required this.medicines});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return InfoCard(
+      color: StatusColors.missed.withValues(alpha: 0.08),
+      leading: const Icon(Icons.inventory_2_outlined, color: StatusColors.missed, size: 28),
+      title: 'stock_low_today'.tr,
+      titleStyle: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: StatusColors.missed),
+      subtitles: [for (final m in medicines) '${m.name}: ${m.stockLabel ?? ''}'],
+      onTap: () => medicines.length == 1
+          ? Get.toNamed(AppRoutes.medicineDetail, arguments: medicines.single.id)
+          : Get.find<MainShellController>().changeTab(1),
     );
   }
 }

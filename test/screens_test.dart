@@ -55,8 +55,18 @@ const _medicines = [
     foodTiming: FoodTiming.after,
     prescribedBy: 'Dr. Abdur Rahman Chowdhury, Square Hospital Dhaka',
     notes: 'Take with a full glass of water. Do not crush or chew the tablet.',
+    // Low: 4 left at 3 a day shows the Today warning and red labels.
+    stock: 4,
   ),
-  MedicineModel(id: 'm2', name: 'Amlodipine', dosage: '5 mg', times: [9 * 60], foodTiming: FoodTiming.before),
+  MedicineModel(
+    id: 'm2',
+    name: 'Amlodipine',
+    dosage: '5 mg',
+    times: [9 * 60],
+    foodTiming: FoodTiming.before,
+    stock: 27.5,
+    perDose: 0.5,
+  ),
   MedicineModel(id: 'm3', name: 'Vitamin D3', dosage: '1000 IU', times: [13 * 60], active: false),
   // A course with both ends far away, and one that has finished.
   MedicineModel(

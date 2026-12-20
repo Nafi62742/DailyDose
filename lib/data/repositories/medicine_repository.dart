@@ -17,5 +17,9 @@ class MedicineRepository with FirestorePaths {
   Future<void> setActive(String fid, String id, bool active) =>
       familyCol(fid, Col.medicines).doc(id).update({'active': active});
 
+  /// Adds pills after buying more (or sets the count when [set] is true).
+  Future<void> refill(String fid, String id, double amount, {bool set = false}) =>
+      familyCol(fid, Col.medicines).doc(id).update({'stock': set ? amount : FieldValue.increment(amount)});
+
   Future<void> delete(String fid, String id) => familyCol(fid, Col.medicines).doc(id).delete();
 }

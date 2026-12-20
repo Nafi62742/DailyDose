@@ -131,6 +131,17 @@ class AlertPlanner {
     return out;
   }
 
+  /// Signature of [dateKey]'s "running low" alert for a medicine. Dated,
+  /// so the reminder comes back once a day until someone refills.
+  static String lowSignature(String dateKey, String medicineId) => '${dateKey}_low_$medicineId';
+
+  /// Current medicines running low that this phone hasn't warned about today.
+  static List<MedicineModel> lowStock({
+    required List<MedicineModel> medicines,
+    required String dateKey,
+    required Set<String> seen,
+  }) => medicines.where((m) => m.isCurrent(dateKey) && m.isLow && !seen.contains(lowSignature(dateKey, m.id))).toList();
+
   /// [seen] trimmed to entries of the given days, so it doesn't grow forever.
   static Set<String> prune(Set<String> seen, List<String> keepDateKeys) =>
       seen.where((s) => keepDateKeys.any(s.startsWith)).toSet();

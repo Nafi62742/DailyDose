@@ -29,18 +29,37 @@ class LogRepository with FirestorePaths {
     required LogStatus status,
     required String byUid,
     required String byName,
-  }) => familyCol(fid, Col.logs).doc(LogModel.docId(dateKey, type, refId, slotMinutes)).set({
-    'dateKey': dateKey,
-    'type': type.name,
-    'refId': refId,
-    'refName': refName,
-    'detail': detail,
-    'slotMinutes': slotMinutes,
-    'status': status.name,
-    'at': FieldValue.serverTimestamp(),
-    'byUid': byUid,
-    'byName': byName,
-  });
+    double stockChange = 0,
+  }) {
+    // One batch, so the pill count and the entry change together. Batches
+    // also queue offline, unlike transactions.
+    final batch = db.batch();
+    batch.set(familyCol(fid, Col.logs).doc(LogModel.docId(dateKey, type, refId, slotMinutes)), {
+      'dateKey': dateKey,
+      'type': type.name,
+      'refId': refId,
+      'refName': refName,
+      'detail': detail,
+      'slotMinutes': slotMinutes,
+      'status': status.name,
+      'at': FieldValue.serverTimestamp(),
+      'byUid': byUid,
+      'byName': byName,
+    });
+    if (stockChange != 0) {
+      batch.update(familyCol(fid, Col.medicines).doc(refId), {'stock': FieldValue.increment(stockChange)});
+    }
+    return batch.commit();
+  }
 
-  Future<void> clear(String fid, String logId) => familyCol(fid, Col.logs).doc(logId).delete();
+  /// Removes an entry (undo). [stockChange] puts pills back for a dose that
+  /// had been taken; [medicineId] is the medicine whose count it is.
+  Future<void> clear(String fid, String logId, {double stockChange = 0, String? medicineId}) {
+    final batch = db.batch();
+    batch.delete(familyCol(fid, Col.logs).doc(logId));
+    if (stockChange != 0 && medicineId != null) {
+      batch.update(familyCol(fid, Col.medicines).doc(medicineId), {'stock': FieldValue.increment(stockChange)});
+    }
+    return batch.commit();
+  }
 }

@@ -6,6 +6,7 @@ import '../../app/theme/app_theme.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/log_model.dart';
+import '../../data/models/medicine_model.dart';
 import '../../core/utils/app_scale.dart';
 import '../../widgets/avatars.dart';
 import '../../widgets/feedback.dart';
@@ -105,6 +106,39 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
                       todayLogs.firstWhereOrNull((l) => l.slotMinutes == time)?.status,
                     ),
                   ),
+              ],
+            ),
+
+            // ---- Pills left ----
+            SectionHeader('md_stock'.tr, icon: Icons.inventory_2_outlined),
+            TileGroup(
+              children: [
+                ListTile(
+                  leading: AppScale.lead(
+                    context,
+                    TileIcon(Icons.medication_liquid_rounded, color: m.isLow ? StatusColors.missed : null),
+                  ),
+                  title: Text(m.stockLabel ?? 'md_stock_off'.tr),
+                  subtitle: Text(
+                    !m.tracksStock
+                        ? 'md_stock_off_sub'.tr
+                        : m.isLow
+                        ? 'stock_low'.tr
+                        : L10n.tr('md_stock_per_dose', {'n': MedicineModel.count(m.perDose)}),
+                    style: m.isLow ? TextStyle(color: StatusColors.missed, fontWeight: FontWeight.w700) : null,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.tonalIcon(
+                      onPressed: controller.refill,
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                      label: Text(m.tracksStock ? 'stock_refill'.tr : 'stock_start'.tr),
+                    ),
+                  ),
+                ),
               ],
             ),
 

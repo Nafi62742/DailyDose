@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/medicine_model.dart';
@@ -66,9 +67,25 @@ class _MedicineCard extends StatelessWidget {
         leading: Hero(tag: 'med-${m.id}', child: IconAvatar.medicine(context, radius: 20)),
         title: m.name,
         subtitles: [m.subtitle, m.courseLabel(today) ?? ''],
-        below: Text(
-          m.times.map(TimeUtils.format).join('  ·  '),
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary),
+        below: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              m.times.map(TimeUtils.format).join('  ·  '),
+              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary),
+            ),
+            if (m.stockLabel case final stock?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  m.isLow ? 'stock_low_label'.trParams({'left': stock}) : stock,
+                  style: t.textTheme.bodySmall?.copyWith(
+                    color: m.isLow ? StatusColors.missed : t.colorScheme.onSurfaceVariant,
+                    fontWeight: m.isLow ? FontWeight.w700 : null,
+                  ),
+                ),
+              ),
+          ],
         ),
         onTap: () => Get.toNamed(AppRoutes.medicineDetail, arguments: m.id),
       ),

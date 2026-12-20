@@ -19,6 +19,7 @@ class LabeledField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextStyle? style;
   final bool autofocus;
+  final TextInputType? keyboardType;
 
   const LabeledField({
     super.key,
@@ -32,6 +33,7 @@ class LabeledField extends StatelessWidget {
     this.inputFormatters,
     this.style,
     this.autofocus = false,
+    this.keyboardType,
   });
 
   @override
@@ -49,6 +51,7 @@ class LabeledField extends StatelessWidget {
           maxLines: maxLines,
           maxLength: maxLength,
           autofocus: autofocus,
+          keyboardType: keyboardType,
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
           style: style,

@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../core/utils/l10n.dart';
 
 import '../../data/models/log_model.dart';
 import '../../data/models/medicine_model.dart';
@@ -30,6 +33,36 @@ class MedicineDetailController extends GetxController {
     final l = logs;
     if (l.isEmpty) return null;
     return l.where((x) => x.status == LogStatus.taken).length / l.length;
+  }
+
+  /// Asks how many pills were bought and adds them (or starts counting).
+  Future<void> refill() async {
+    final m = medicine;
+    if (m == null) return;
+    final ctrl = TextEditingController();
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        scrollable: true,
+        title: Text(m.tracksStock ? 'stock_refill_title'.tr : 'stock_start_title'.tr),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(hintText: 'stock_refill_hint'.tr),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: Text('cancel'.tr)),
+          FilledButton(onPressed: () => Get.back(result: true), child: Text('save'.tr)),
+        ],
+      ),
+    );
+    final amount = L10n.parseNumber(ctrl.text);
+    ctrl.dispose();
+    if (ok != true || amount == null || amount <= 0) return;
+    final s = medicines.s;
+    // Not counted yet (or already run out): this is the new count.
+    final set = !m.tracksStock || m.stock! < 0;
+    await s.medicineRepo.refill(s.familyId, m.id, amount, set: set);
   }
 
   Future<void> toggleActive() async {
