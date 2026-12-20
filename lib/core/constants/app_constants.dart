@@ -2,12 +2,11 @@ class AppConstants {
   static const appName = 'DailyDose';
 
   /// Minutes after a scheduled time before an item counts as "late"
-  /// in the UI. The server uses the family's own `graceMinutes` to decide
-  /// when to send a "missed" alert.
+  /// in the UI. The family's own `graceMinutes` decides when phones record
+  /// it as missed and alert everyone.
   static const defaultGraceMinutes = 30;
 
-  /// Android notification channels. `family_updates` must match the
-  /// `channelId` the Cloud Functions put on outgoing pushes.
+  /// Android notification channels.
   static const reminderChannelId = 'dose_reminders_v1';
   static const reminderChannelName = 'Medicine & meal reminders';
   static const familyChannelId = 'family_updates';
@@ -25,6 +24,9 @@ class StorageKeys {
   static const textSize = 'text_size';
   static const themeMode = 'theme_mode';
   static const palette = 'theme_palette';
+
+  /// Family alerts this phone has already shown (`logId:status`).
+  static const alertsSeen = 'alerts_seen';
 }
 
 /// Firestore collection names.

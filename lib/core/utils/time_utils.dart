@@ -42,4 +42,17 @@ class TimeUtils {
     // Re-wrap as a "local" DateTime with the same wall-clock fields.
     return DateTime(utc.year, utc.month, utc.day, utc.hour, utc.minute, utc.second);
   }
+
+  /// The real moment of [minutes] past midnight on the day of [familyDay]
+  /// (a [familyNow] value), in the patient's timezone.
+  static DateTime familyInstant(DateTime familyDay, int minutes, int? utcOffsetMinutes) {
+    if (utcOffsetMinutes == null) {
+      return DateTime(familyDay.year, familyDay.month, familyDay.day).add(Duration(minutes: minutes));
+    }
+    return DateTime.utc(
+      familyDay.year,
+      familyDay.month,
+      familyDay.day,
+    ).add(Duration(minutes: minutes - utcOffsetMinutes));
+  }
 }

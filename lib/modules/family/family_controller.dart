@@ -5,7 +5,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/routes/app_routes.dart';
 import '../../core/services/notification_service.dart';
-import '../../core/services/push_service.dart';
+import '../../core/alerts/background_alerts.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/meal_model.dart';
@@ -136,7 +137,8 @@ class FamilyController extends GetxController {
     if (!ok) return;
     await s.familyRepo.leaveFamily(s.familyId, s.uid);
     await Get.find<NotificationService>().cancelAll();
-    await Get.find<PushService>().unregister();
+    await BackgroundAlerts.stop();
+    await s.storage.prefs.remove(StorageKeys.alertsSeen);
     await s.storage.clearMembership();
     Get.offAllNamed(AppRoutes.onboarding);
   }

@@ -14,6 +14,9 @@ class StorageService extends GetxService {
     return this;
   }
 
+  /// For code that shares these prefs, such as the family alert check.
+  SharedPreferences get prefs => _prefs;
+
   String? get familyId => _prefs.getString(StorageKeys.familyId);
   String? get memberName => _prefs.getString(StorageKeys.memberName);
   MemberRole get role => MemberRole.parse(_prefs.getString(StorageKeys.role));

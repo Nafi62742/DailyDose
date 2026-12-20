@@ -5,10 +5,12 @@ import 'package:get/get.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/language_service.dart';
 import '../../core/services/notification_service.dart';
-import '../../core/services/push_service.dart';
+import '../../core/alerts/alert_runner.dart';
+import '../../core/alerts/background_alerts.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/family_model.dart';
+import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
 import '../../data/models/member_model.dart';
@@ -47,6 +49,15 @@ class SessionController extends GetxController {
 
   Timer? _rescheduleDebounce;
 
+  // Live family alerts while the app is open (see [_startLiveAlerts]).
+  AlertRunner? _alerts;
+  StreamSubscription<List<LogModel>>? _logSub;
+  String? _logDay;
+  final _todayLogs = <LogModel>[];
+  Timer? _alertTimer;
+  Timer? _checkDebounce;
+  bool _checking = false;
+
   DateTime get now => TimeUtils.familyNow(family.value?.utcOffsetMinutes);
   String get todayKey => TimeUtils.dateKey(now);
   String get patientName => family.value?.patientName ?? 'role_patient'.tr;
@@ -68,19 +79,67 @@ class SessionController extends GetxController {
       ever(medicines, (_) => _scheduleReminders());
       ever(meals, (_) => _scheduleReminders());
     }
-    // Pushes are written server-side in the member's language.
     ever(language.code, (String code) {
       familyRepo.updateMember(familyId, uid, {'lang': code});
       if (isPatient) _scheduleReminders();
     });
     _setUpNotifications();
+    _startLiveAlerts();
+  }
+
+  /// While the app is open, alerts come straight from the live data: a
+  /// change in today's entries is announced within seconds, and a minute
+  /// timer records doses that just became missed.
+  void _startLiveAlerts() {
+    if (!Get.isRegistered<LiveAlerts>()) return;
+    _alerts = Get.find<LiveAlerts>().runnerFor(familyId: familyId, uid: uid);
+    _followToday();
+    _alertTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      _followToday();
+      _queueAlertCheck();
+    });
+    ever(medicines, (_) => _queueAlertCheck());
+    ever(meals, (_) => _queueAlertCheck());
+  }
+
+  /// (Re)subscribes to today's entries; the day rolls over at midnight.
+  void _followToday() {
+    if (_logDay == todayKey) return;
+    _logDay = todayKey;
+    _logSub?.cancel();
+    _todayLogs.clear();
+    _logSub = logRepo.watchDay(familyId, todayKey).listen((logs) {
+      _todayLogs
+        ..clear()
+        ..addAll(logs);
+      _queueAlertCheck();
+    });
+  }
+
+  void _queueAlertCheck() {
+    _checkDebounce?.cancel();
+    _checkDebounce = Timer(const Duration(seconds: 2), _runAlertCheck);
+  }
+
+  Future<void> _runAlertCheck() async {
+    final f = family.value;
+    final runner = _alerts;
+    if (runner == null || f == null || !medicinesLoaded.value || !mealsLoaded.value || _checking) return;
+    _checking = true;
+    try {
+      await runner.check(family: f, me: me, medicines: medicines, meals: meals, logs: [..._todayLogs]);
+    } catch (e) {
+      // Next minute's check tries again.
+    } finally {
+      _checking = false;
+    }
   }
 
   Future<void> _setUpNotifications() async {
     await _notifications.requestPermission();
     if (isPatient) await _notifications.requestExactAlarms();
-    await Get.find<PushService>().register(familyId: familyId, uid: uid);
-    // Older members (or a language changed while offline) catch up here.
+    await BackgroundAlerts.start();
+    // A language changed while offline catches up here.
     if (me?.lang != language.code.value) {
       familyRepo.updateMember(familyId, uid, {'lang': language.code.value});
     }
@@ -111,6 +170,9 @@ class SessionController extends GetxController {
   @override
   void onClose() {
     _rescheduleDebounce?.cancel();
+    _alertTimer?.cancel();
+    _checkDebounce?.cancel();
+    _logSub?.cancel();
     super.onClose();
   }
 }

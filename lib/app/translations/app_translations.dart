@@ -237,6 +237,15 @@ class AppTranslations extends Translations {
     'notif_time_for': 'Time for @name',
     'notif_meal_time': '@name time',
     'notif_meal_body': 'Have your meal and tap "Ate" in DailyDose.',
+    'alert_took': '✅ @patient took @name',
+    'alert_ate': '🍽️ @patient had @name',
+    'alert_skipped': '⏭️ @patient skipped @name',
+    'alert_late': ' (late)',
+    'alert_marked_by': ' — marked by @name',
+    'alert_missed_med': "⚠️ @patient hasn't taken @name",
+    'alert_missed_meal': "⚠️ @patient hasn't had @name",
+    'alert_missed_many': '⚠️ @patient missed @n items',
+    'alert_missed_body': '@list — not marked yet. Maybe give a call?',
   };
 
   static const bn = <String, String>{
@@ -460,5 +469,14 @@ class AppTranslations extends Translations {
     'notif_time_for': '@name খাওয়ার সময়',
     'notif_meal_time': '@name-এর সময়',
     'notif_meal_body': 'খাবার খেয়ে ডেইলিডোজে "খেয়েছি" চাপুন।',
+    'alert_took': '✅ @patient @name খেয়েছেন',
+    'alert_ate': '🍽️ @patient @name খেয়েছেন',
+    'alert_skipped': '⏭️ @patient @name বাদ দিয়েছেন',
+    'alert_late': ' (দেরিতে)',
+    'alert_marked_by': ' — চিহ্নিত করেছেন @name',
+    'alert_missed_med': '⚠️ @patient এখনো @name খাননি',
+    'alert_missed_meal': '⚠️ @patient এখনো @name খাননি',
+    'alert_missed_many': '⚠️ @patient-এর @nটি বাদ পড়েছে',
+    'alert_missed_body': '@list — এখনো চিহ্নিত হয়নি। একবার ফোন করে দেখবেন?',
   };
 }

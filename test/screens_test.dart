@@ -7,7 +7,6 @@ import 'package:dailydose/app/translations/app_translations.dart';
 import 'package:dailydose/core/services/auth_service.dart';
 import 'package:dailydose/core/services/language_service.dart';
 import 'package:dailydose/core/services/notification_service.dart';
-import 'package:dailydose/core/services/push_service.dart';
 import 'package:dailydose/core/services/storage_service.dart';
 import 'package:dailydose/core/services/text_size_service.dart';
 import 'package:dailydose/core/services/theme_service.dart';
@@ -143,13 +142,6 @@ class _FakeNotifications extends NotificationService {
   Future<void> cancelAll() async {}
 }
 
-class _FakePush extends PushService {
-  @override
-  Future<void> register({required String familyId, required String uid}) async {}
-  @override
-  Future<void> unregister() async {}
-}
-
 Future<void> _setUp(Locale lang, {required bool member}) async {
   Get.reset();
   Get.testMode = true;
@@ -172,7 +164,6 @@ Future<void> _setUp(Locale lang, {required bool member}) async {
   Get.put(ThemeService(), permanent: true);
   Get.put<AuthService>(_FakeAuth(), permanent: true);
   Get.put<NotificationService>(_FakeNotifications(), permanent: true);
-  Get.put<PushService>(_FakePush(), permanent: true);
   Get.put<FamilyRepository>(_FakeFamilyRepo(), permanent: true);
   Get.put<MedicineRepository>(_FakeMedicineRepo(), permanent: true);
   Get.put<MealRepository>(_FakeMealRepo(), permanent: true);
