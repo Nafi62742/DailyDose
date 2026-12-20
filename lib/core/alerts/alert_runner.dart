@@ -54,7 +54,7 @@ class AlertRunner {
     final familySnap = await _family.get(const GetOptions(source: Source.server));
     if (!familySnap.exists) return;
     final family = FamilyModel.fromDoc(familySnap);
-    final now = TimeUtils.familyNow(family.utcOffsetMinutes);
+    final now = family.now;
     final dateKey = TimeUtils.dateKey(now);
     final results = await Future.wait([
       q(_family.collection(Col.medicines)),
@@ -79,7 +79,7 @@ class AlertRunner {
     required List<MealModel> meals,
     required List<LogModel> logs,
   }) async {
-    final now = TimeUtils.familyNow(family.utcOffsetMinutes);
+    final now = family.now;
     final dateKey = TimeUtils.dateKey(now);
     final today = logs.where((l) => l.dateKey == dateKey).toList();
 
@@ -92,7 +92,7 @@ class AlertRunner {
       dateKey: dateKey,
       nowMinutes: now.hour * 60 + now.minute,
       graceMinutes: family.graceMinutes,
-      slotInstant: (m) => TimeUtils.familyInstant(now, m, family.utcOffsetMinutes),
+      slotInstant: (m) => TimeUtils.familyInstant(now, m, family.utcOffsetMinutes, family.timeZone),
     );
     for (final s in missed) {
       final log = await _recordMissed(dateKey, s);

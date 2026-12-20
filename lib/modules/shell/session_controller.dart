@@ -58,7 +58,7 @@ class SessionController extends GetxController {
   Timer? _checkDebounce;
   bool _checking = false;
 
-  DateTime get now => TimeUtils.familyNow(family.value?.utcOffsetMinutes);
+  DateTime get now => family.value?.now ?? DateTime.now();
   String get todayKey => TimeUtils.dateKey(now);
   String get patientName => family.value?.patientName ?? 'role_patient'.tr;
   MemberModel? get me => members.firstWhereOrNull((m) => m.uid == uid);
@@ -75,7 +75,7 @@ class SessionController extends GetxController {
     once(meals, (_) => mealsLoaded.value = true);
 
     if (isPatient) {
-      familyRepo.updatePatientOffset(familyId);
+      familyRepo.updatePatientClock(familyId);
       ever(medicines, (_) => _scheduleReminders());
       ever(meals, (_) => _scheduleReminders());
     }

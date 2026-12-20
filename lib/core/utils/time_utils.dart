@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n.dart';
+import 'zones.dart';
 
 /// Helpers for the minutes-since-midnight ints the app stores for every
 /// scheduled time, and for the `yyyy-MM-dd` day keys logs are grouped by.
@@ -36,7 +38,15 @@ class TimeUtils {
   /// The wall-clock time in the patient's timezone. Every device in the
   /// family uses this (not its own local time) to decide what "today" is,
   /// so a son abroad sees the same day's checklist as his mother.
-  static DateTime familyNow(int? utcOffsetMinutes) {
+  ///
+  /// [zone] is the patient's real timezone and follows daylight saving;
+  /// [utcOffsetMinutes] is the fallback for families set up before it.
+  static DateTime familyNow(int? utcOffsetMinutes, [String? zone]) {
+    final loc = Zones.find(zone);
+    if (loc != null) {
+      final t = tz.TZDateTime.now(loc);
+      return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second);
+    }
     if (utcOffsetMinutes == null) return DateTime.now();
     final utc = DateTime.now().toUtc().add(Duration(minutes: utcOffsetMinutes));
     // Re-wrap as a "local" DateTime with the same wall-clock fields.
@@ -45,7 +55,11 @@ class TimeUtils {
 
   /// The real moment of [minutes] past midnight on the day of [familyDay]
   /// (a [familyNow] value), in the patient's timezone.
-  static DateTime familyInstant(DateTime familyDay, int minutes, int? utcOffsetMinutes) {
+  static DateTime familyInstant(DateTime familyDay, int minutes, int? utcOffsetMinutes, [String? zone]) {
+    final loc = Zones.find(zone);
+    if (loc != null) {
+      return tz.TZDateTime(loc, familyDay.year, familyDay.month, familyDay.day, minutes ~/ 60, minutes % 60);
+    }
     if (utcOffsetMinutes == null) {
       return DateTime(familyDay.year, familyDay.month, familyDay.day).add(Duration(minutes: minutes));
     }

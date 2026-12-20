@@ -101,7 +101,7 @@ class _FakeFamilyRepo extends FamilyRepository {
     MemberModel(uid: 'dau', name: 'Farzana', role: MemberRole.caregiver, notify: false),
   ]);
   @override
-  Future<void> updatePatientOffset(String fid) async {}
+  Future<void> updatePatientClock(String fid) async {}
   @override
   Future<void> updateMember(String fid, String uid, Map<String, dynamic> data) async {}
   @override

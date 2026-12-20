@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/zones.dart';
 import '../models/family_model.dart';
 import '../models/meal_model.dart';
 import '../models/member_model.dart';
@@ -28,7 +29,7 @@ class FamilyRepository with FirestorePaths {
       'patientName': patientName,
       'joinCode': code,
       'graceMinutes': AppConstants.defaultGraceMinutes,
-      if (role == MemberRole.patient) 'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+      if (role == MemberRole.patient) ..._patientClock(),
       'createdBy': uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -54,16 +55,20 @@ class FamilyRepository with FirestorePaths {
     final fid = codeDoc.data()?['familyId'] as String?;
     if (fid == null) return null;
     await familyCol(fid, Col.members).doc(uid).set(_member(memberName, role, lang));
-    if (role == MemberRole.patient) await updatePatientOffset(fid);
+    if (role == MemberRole.patient) await updatePatientClock(fid);
     return fid;
   }
 
   Future<void> leaveFamily(String fid, String uid) => familyCol(fid, Col.members).doc(uid).delete();
 
-  /// Called by the patient's phone on every launch so the server's missed
-  /// check follows the patient's real local time (DST, travel).
-  Future<void> updatePatientOffset(String fid) =>
-      familyDoc(fid).update({'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes});
+  /// Called by the patient's phone on every launch so every phone follows
+  /// the patient's real local time (daylight saving, travel).
+  Future<void> updatePatientClock(String fid) => familyDoc(fid).update(_patientClock());
+
+  static Map<String, dynamic> _patientClock() => {
+    'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+    if (Zones.deviceZone != null) 'timeZone': Zones.deviceZone,
+  };
 
   Future<void> updateFamily(String fid, Map<String, dynamic> data) => familyDoc(fid).update(data);
 

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../app/theme/app_theme.dart';
@@ -11,6 +10,7 @@ import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
 import '../constants/app_constants.dart';
 import '../utils/time_utils.dart';
+import '../utils/zones.dart';
 
 /// Local, offline reminders on the patient's phone ("Time for Metformin"),
 /// plus family alerts, which each phone works out itself (see AlertRunner).
@@ -25,11 +25,16 @@ class NotificationService extends GetxService {
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   Future<NotificationService> init() async {
-    tzdata.initializeTimeZones();
-    // No native timezone plugin: approximate the zone from the current
-    // offset. Etc/GMT signs are inverted (Etc/GMT-6 is UTC+6).
+    await Zones.init();
+    // Reminders follow the phone's real timezone, so they keep their clock
+    // time when daylight saving starts or ends.
+    final zone = Zones.find(Zones.deviceZone);
     final offset = DateTime.now().timeZoneOffset;
-    if (offset.inMinutes % 60 == 0) {
+    if (zone != null) {
+      tz.setLocalLocation(zone);
+    } else if (offset.inMinutes % 60 == 0) {
+      // Couldn't read the zone: approximate it from the current offset.
+      // Etc/GMT signs are inverted (Etc/GMT-6 is UTC+6).
       final h = offset.inHours;
       final name = h == 0 ? 'Etc/UTC' : 'Etc/GMT${h > 0 ? '-' : '+'}${h.abs()}';
       tz.setLocalLocation(tz.getLocation(name));
