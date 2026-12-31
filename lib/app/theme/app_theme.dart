@@ -120,7 +120,8 @@ class AppTheme {
       extensions: [colors],
       scaffoldBackgroundColor: scheme.surface,
       textTheme: text,
-      iconTheme: const IconThemeData(size: 24),
+      // Without a colour, plain icons are black, also on dark cards.
+      iconTheme: IconThemeData(size: 24, color: scheme.onSurfaceVariant),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         scrolledUnderElevation: 0,

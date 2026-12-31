@@ -38,6 +38,9 @@ void main() {
         check('accent text on page', cs.primary, cs.surface);
         check('accent text on card', cs.primary, card);
         check('secondary text on card', cs.onSurfaceVariant, card);
+        // Icons with no colour of their own, such as the arrows on cards.
+        check('plain icon on card', t.iconTheme.color!, card);
+        check('plain icon on page', t.iconTheme.color!, cs.surface);
         // Status chips: the colour on a 14% tint of itself over a card.
         for (final (n, s) in [('taken', c.taken), ('missed', c.missed), ('late', c.late)]) {
           check('$n chip', s, Color.alphaBlend(s.withValues(alpha: 0.14), card));
