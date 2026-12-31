@@ -22,6 +22,9 @@ import 'data/repositories/log_repository.dart';
 import 'data/repositories/meal_repository.dart';
 import 'data/repositories/medicine_repository.dart';
 import 'firebase_options.dart';
+import 'modules/shell/session_controller.dart';
+import 'modules/splash/splash_host.dart';
+import 'modules/splash/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +50,8 @@ Future<void> main() async {
 
   // The family screens need a signed-in user; without one, start at onboarding.
   final hasFamily = Get.find<StorageService>().familyId != null && Get.find<AuthService>().isSignedIn;
+  // In the splash's first frame already, as on the phone's launch screen.
+  await SplashScreen.loadLogo();
   runApp(DailyDoseApp(initialRoute: hasFamily ? AppRoutes.main : AppRoutes.onboarding, locale: lang.locale));
 }
 
@@ -54,6 +59,14 @@ class DailyDoseApp extends StatelessWidget {
   final String initialRoute;
   final Locale locale;
   const DailyDoseApp({super.key, required this.initialRoute, required this.locale});
+
+  /// Today has its medicines and meals. Onboarding has nothing to load.
+  bool _firstPageReady() {
+    if (initialRoute != AppRoutes.main) return true;
+    if (!Get.isRegistered<SessionController>()) return false;
+    final s = Get.find<SessionController>();
+    return s.medicinesLoaded.value && s.mealsLoaded.value;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +97,7 @@ class DailyDoseApp extends StatelessWidget {
             final mq = MediaQuery.of(context);
             return MediaQuery(
               data: mq.copyWith(textScaler: AppScale.scaler(mq, textSize.option.value)),
-              child: child!,
+              child: SplashHost(slide: initialRoute == AppRoutes.main, isReady: _firstPageReady, child: child!),
             );
           });
         },
