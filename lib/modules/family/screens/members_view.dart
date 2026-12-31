@@ -39,9 +39,18 @@ class MembersView extends GetView<FamilyController> {
                         leading: AppScale.lead(context, InitialAvatar(m.name)),
                         title: Text(m.uid == s.uid ? 'fam_you'.trParams({'name': m.name}) : m.name),
                         subtitle: Text(m.role.label),
-                        trailing: m.notify
-                            ? const Icon(Icons.notifications_active_outlined)
-                            : const Icon(Icons.notifications_off_outlined),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(m.notify ? Icons.notifications_active_outlined : Icons.notifications_off_outlined),
+                            if (controller.canDeleteFamily && m.uid != s.uid)
+                              IconButton(
+                                tooltip: 'fam_remove_btn'.tr,
+                                onPressed: controller.changingCode.value ? null : () => controller.removeMember(m),
+                                icon: const Icon(Icons.person_remove_outlined),
+                              ),
+                          ],
+                        ),
                       ),
                   ],
                 ),

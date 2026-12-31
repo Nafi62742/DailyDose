@@ -1,11 +1,14 @@
 import 'package:dailydose/core/utils/schedule_builder.dart';
 import 'package:dailydose/core/utils/time_utils.dart';
+import 'package:dailydose/data/models/grace.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/meal_model.dart';
 import 'package:dailydose/data/models/medicine_model.dart';
 import 'package:dailydose/app/translations/app_translations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+
+const _grace30 = Grace(medicine: 30, meal: 30);
 
 void main() {
   setUp(() {
@@ -38,7 +41,7 @@ void main() {
     meals: const [breakfast],
     logs: logs,
     nowMinutes: now,
-    graceMinutes: 30,
+    grace: _grace30,
   );
 
   test('one slot per dose time plus meals, meal first at the same time', () {
@@ -119,7 +122,7 @@ void main() {
       meals: const [],
       logs: const [],
       nowMinutes: 0,
-      graceMinutes: 30,
+      grace: _grace30,
       day: d,
     ).map((s) => s.title).toList();
 

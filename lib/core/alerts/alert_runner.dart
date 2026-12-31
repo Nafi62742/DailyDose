@@ -58,7 +58,7 @@ class AlertRunner {
     if (!familySnap.exists) return;
     final family = FamilyModel.fromDoc(familySnap);
     final now = family.now;
-    final firstDay = AlertPlanner.daysToCheck(now, family.graceMinutes).first.$1;
+    final firstDay = AlertPlanner.daysToCheck(now, family.grace).first.$1;
     final results = await Future.wait([
       q(_family.collection(Col.medicines)),
       q(_family.collection(Col.meals)),
@@ -90,7 +90,7 @@ class AlertRunner {
   }) async {
     final now = family.now;
     final dateKey = TimeUtils.dateKey(now);
-    final days = AlertPlanner.daysToCheck(now, family.graceMinutes);
+    final days = AlertPlanner.daysToCheck(now, family.grace);
     final keys = {for (final (day, _) in days) TimeUtils.dateKey(day)};
     final current = logs.where((l) => keys.contains(l.dateKey)).toList();
 
@@ -104,7 +104,7 @@ class AlertRunner {
         logs: current,
         dateKey: key,
         nowMinutes: nowMinutes,
-        graceMinutes: family.graceMinutes,
+        grace: family.grace,
         slotInstant: (m) => TimeUtils.familyInstant(day, m, family.utcOffsetMinutes, family.timeZone),
         since: family.createdAt,
       );

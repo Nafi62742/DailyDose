@@ -72,6 +72,9 @@ class MedicineDetailController extends GetxController {
 
   Future<void> delete() async {
     final m = medicine;
-    if (m != null && await medicines.confirmDelete(m)) Get.back();
+    if (m == null || !await medicines.confirmDelete(m)) return;
+    // Leave first: offline, the delete only finishes once back online.
+    Get.back();
+    await medicines.delete(m);
   }
 }

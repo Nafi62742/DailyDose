@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/utils/l10n.dart';
+import '../../core/utils/net_error.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/medicine_model.dart';
 import '../shell/session_controller.dart';
@@ -183,11 +184,11 @@ class MedicineFormController extends GetxController {
     );
     saving.value = true;
     try {
-      if (isEdit) {
-        await s.medicineRepo.update(s.familyId, m, stockChanged: stockCtrl.text.trim() != _shownStock);
-      } else {
-        await s.medicineRepo.create(s.familyId, m, addedBy: s.myName.value);
-      }
+      await savedOrQueued(
+        isEdit
+            ? s.medicineRepo.update(s.familyId, m, stockChanged: stockCtrl.text.trim() != _shownStock)
+            : s.medicineRepo.create(s.familyId, m, addedBy: s.myName.value),
+      );
       Get.back();
     } catch (e) {
       error.value = 'err_save'.trParams({'error': '$e'});

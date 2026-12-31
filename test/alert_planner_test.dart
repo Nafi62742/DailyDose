@@ -2,12 +2,15 @@ import 'package:dailydose/app/translations/app_translations.dart';
 import 'package:dailydose/core/alerts/alert_planner.dart';
 import 'package:dailydose/core/alerts/alert_runner.dart';
 import 'package:dailydose/core/utils/time_utils.dart';
+import 'package:dailydose/data/models/grace.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/meal_model.dart';
 import 'package:dailydose/data/models/medicine_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+const _grace30 = Grace(medicine: 30, meal: 30);
 
 void main() {
   setUpAll(() async {
@@ -50,7 +53,7 @@ void main() {
         logs: logs,
         dateKey: day,
         nowMinutes: now,
-        graceMinutes: 30,
+        grace: _grace30,
         slotInstant: instant,
       );
 
@@ -62,6 +65,22 @@ void main() {
     test('flags the dose and meal once the grace period is over', () {
       final m = missed(now: 8 * 60 + 31);
       expect(m.map((s) => s.refId), unorderedEquals(['m1', 'b']));
+    });
+
+    test('by default a medicine is missed after 15 minutes, a meal after 2 hours', () {
+      List<String> at(int now) => AlertPlanner.findMissed(
+        medicines: [metformin],
+        meals: const [breakfast],
+        logs: const [],
+        dateKey: day,
+        nowMinutes: now,
+        grace: const Grace(),
+        slotInstant: instant,
+      ).map((s) => s.refId).toList();
+      expect(at(8 * 60 + 15), isEmpty);
+      expect(at(8 * 60 + 16), ['m1']);
+      expect(at(10 * 60), ['m1']);
+      expect(at(10 * 60 + 1), unorderedEquals(['m1', 'b']));
     });
 
     test('a marked slot is not missed', () {
@@ -89,14 +108,14 @@ void main() {
 
     /// What gets flagged at [now], over every day the app checks then.
     List<String> flagged(DateTime now, {int grace = 30, List<LogModel> logs = const [], DateTime? since}) => [
-      for (final (d, minutes) in AlertPlanner.daysToCheck(now, grace))
+      for (final (d, minutes) in AlertPlanner.daysToCheck(now, Grace(medicine: grace, meal: grace)))
         for (final s in AlertPlanner.findMissed(
           medicines: [night],
           meals: const [],
           logs: logs,
           dateKey: TimeUtils.dateKey(d),
           nowMinutes: minutes,
-          graceMinutes: grace,
+          grace: Grace(medicine: grace, meal: grace),
           slotInstant: (m) => DateTime(d.year, d.month, d.day, 0, m),
           since: since,
         ))
@@ -119,10 +138,10 @@ void main() {
     });
 
     test('yesterday is only checked while its doses still count', () {
-      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 29), 30), hasLength(2));
-      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 30), 30), hasLength(1));
+      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 29), _grace30), hasLength(2));
+      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 30), _grace30), hasLength(1));
       // Over a month boundary too.
-      expect(TimeUtils.dateKey(AlertPlanner.daysToCheck(DateTime(2027, 1, 1), 30).first.$1), '2026-12-31');
+      expect(TimeUtils.dateKey(AlertPlanner.daysToCheck(DateTime(2027, 1, 1), _grace30).first.$1), '2026-12-31');
     });
   });
 

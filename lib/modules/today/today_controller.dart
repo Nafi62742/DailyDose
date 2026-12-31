@@ -7,6 +7,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/utils/as_needed.dart';
 import '../../core/utils/schedule_builder.dart';
 import '../../core/utils/time_utils.dart';
+import '../../data/models/grace.dart';
 import '../../data/models/log_model.dart';
 import '../../data/models/medicine_model.dart';
 import '../shell/session_controller.dart';
@@ -56,14 +57,14 @@ class TodayController extends GetxController {
       return;
     }
     final now = s.now;
-    final grace = s.family.value?.graceMinutes ?? 30;
+    final grace = s.family.value?.grace ?? const Grace();
     slots.assignAll(
       buildSchedule(
         medicines: s.medicines,
         meals: s.meals,
         logs: logs.where((l) => l.dateKey == _boundKey && !l.asNeeded).toList(),
         nowMinutes: now.hour * 60 + now.minute,
-        graceMinutes: grace,
+        grace: grace,
         day: _boundKey,
       ),
     );
@@ -78,7 +79,7 @@ class TodayController extends GetxController {
         logs: logs,
         now: now,
         midnight: DateTime.now().subtract(Duration(hours: now.hour, minutes: now.minute, seconds: now.second)),
-        graceMinutes: grace,
+        grace: grace,
         since: s.family.value?.createdAt,
       ),
     );

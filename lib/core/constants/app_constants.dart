@@ -1,10 +1,10 @@
 class AppConstants {
   static const appName = 'DailyDose';
 
-  /// Minutes after a scheduled time before an item counts as "late"
-  /// in the UI. The family's own `graceMinutes` decides when phones record
-  /// it as missed and alert everyone.
-  static const defaultGraceMinutes = 30;
+  /// Minutes after its time before a medicine or meal counts as missed and
+  /// everyone is alerted, until the family chooses otherwise (see Grace).
+  static const medicineGraceMinutes = 15;
+  static const mealGraceMinutes = 120;
 
   /// Android notification channels.
   static const reminderChannelId = 'dose_reminders_v1';

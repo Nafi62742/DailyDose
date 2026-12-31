@@ -1,5 +1,6 @@
 import 'package:dailydose/core/utils/as_needed.dart';
 import 'package:dailydose/core/utils/schedule_builder.dart';
+import 'package:dailydose/data/models/grace.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/medicine_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,8 @@ LogModel _dose(DateTime at, {String day = '2026-05-02', LogStatus status = LogSt
       at: scheduled ? at : at.add(const Duration(hours: 5)),
       takenAt: scheduled ? null : at,
     );
+
+const _grace30 = Grace(medicine: 30, meal: 30);
 
 void main() {
   final now = DateTime(2026, 5, 2, 12);
@@ -60,7 +63,7 @@ void main() {
 
   test("is never on the schedule, nor among last night's doses", () {
     expect(
-      buildSchedule(medicines: [_med()], meals: const [], logs: const [], nowMinutes: 720, graceMinutes: 30),
+      buildSchedule(medicines: [_med()], meals: const [], logs: const [], nowMinutes: 720, grace: _grace30),
       isEmpty,
     );
     final night = lastNightSlots(
@@ -69,7 +72,7 @@ void main() {
       logs: [_dose(DateTime(2026, 5, 1, 22), day: '2026-05-01')],
       now: DateTime(2026, 5, 2, 0, 30),
       midnight: DateTime(2026, 5, 2),
-      graceMinutes: 30,
+      grace: _grace30,
     );
     expect(night, isEmpty);
   });

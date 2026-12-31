@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/app_scale.dart';
+import '../../../data/models/grace.dart';
+import '../../../data/models/log_model.dart';
 import '../../../widgets/page_app_bar.dart';
 import '../../../widgets/wrap_text.dart';
 import '../../../widgets/section_header.dart';
@@ -16,7 +18,7 @@ class NotificationsView extends GetView<FamilyController> {
     return Scaffold(
       appBar: pageAppBar(context, 'fam_notifications'.tr),
       body: Obx(() {
-        final grace = s.family.value?.graceMinutes ?? 30;
+        final grace = s.family.value?.grace ?? const Grace();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
@@ -57,18 +59,28 @@ class NotificationsView extends GetView<FamilyController> {
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text('fam_grace_sub'.tr, style: Theme.of(context).textTheme.bodyMedium),
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in FamilyController.graceOptions)
-                  ChoiceChip(
-                    label: WrapText(FamilyController.graceLabel(m)),
-                    selected: grace == m,
-                    onSelected: (_) => controller.setGrace(m),
-                  ),
-              ],
-            ),
+            for (final (type, label) in const [
+              (LogType.medicine, 'filter_medicines'),
+              (LogType.meal, 'filter_meals'),
+            ]) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                child: Text(label.tr, style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in FamilyController.graceOptions[type]!)
+                    ChoiceChip(
+                      label: WrapText(FamilyController.graceLabel(m)),
+                      selected: grace.of(type) == m,
+                      onSelected: (_) => controller.setGrace(type, m),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
           ],
         );
       }),

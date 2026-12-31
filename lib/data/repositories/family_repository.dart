@@ -28,12 +28,13 @@ class FamilyRepository with FirestorePaths {
       'name': patientName,
       'patientName': patientName,
       'joinCode': code,
-      'graceMinutes': AppConstants.defaultGraceMinutes,
+      'medicineGraceMinutes': AppConstants.medicineGraceMinutes,
+      'mealGraceMinutes': AppConstants.mealGraceMinutes,
       if (role == MemberRole.patient) ..._patientClock(),
       'createdBy': uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    batch.set(ref.collection(Col.members).doc(uid), _member(memberName, role, lang));
+    batch.set(ref.collection(Col.members).doc(uid), _member(memberName, role, lang, code));
     for (final (key, minutes) in MealModel.defaults) {
       batch.set(ref.collection(Col.meals).doc(), {'name': key.tr, 'timeMinutes': minutes});
     }
@@ -51,10 +52,11 @@ class FamilyRepository with FirestorePaths {
     required MemberRole role,
     required String lang,
   }) async {
-    final codeDoc = await db.collection(Col.joinCodes).doc(code.trim().toUpperCase()).get();
+    final id = code.trim().toUpperCase();
+    final codeDoc = await db.collection(Col.joinCodes).doc(id).get();
     final fid = codeDoc.data()?['familyId'] as String?;
     if (fid == null) return null;
-    await familyCol(fid, Col.members).doc(uid).set(_member(memberName, role, lang));
+    await familyCol(fid, Col.members).doc(uid).set(_member(memberName, role, lang, id));
     if (role == MemberRole.patient) await updatePatientClock(fid);
     return fid;
   }
@@ -89,6 +91,34 @@ class FamilyRepository with FirestorePaths {
     await batch.commit();
   }
 
+  /// Gives the family a new join code; the old one stops working. With
+  /// [removeUid] that member is removed in the same step: they know the old
+  /// code, so it must change too. Needs internet. Only for the patient or
+  /// whoever set the family up (see firestore.rules).
+  Future<void> changeCode(String fid, String oldCode, {String? removeUid}) async {
+    final code = await _uniqueCode();
+    final batch = db.batch();
+    batch.set(db.collection(Col.joinCodes).doc(code), {'familyId': fid});
+    if (oldCode.isNotEmpty) batch.delete(db.collection(Col.joinCodes).doc(oldCode));
+    batch.update(familyDoc(fid), {'joinCode': code});
+    if (removeUid != null) batch.delete(familyCol(fid, Col.members).doc(removeUid));
+    await batch.commit().timeout(const Duration(seconds: 15));
+  }
+
+  /// Whether this phone is no longer in the family: removed, the family
+  /// deleted, or a restored phone with a new account. Asked of the server,
+  /// since it decides if a phone's reminders stop. Throws when offline.
+  Future<bool> isOut(String fid, String uid, String? joinCode) async {
+    try {
+      final me = await familyCol(fid, Col.members).doc(uid).get(const GetOptions(source: Source.server));
+      return !me.exists;
+    } on FirebaseException catch (e) {
+      // Older rules don't let a phone look itself up once it is out.
+      if (e.code != 'permission-denied') rethrow;
+      return joinCode != null && joinCode.isNotEmpty && await isDeleted(fid, joinCode);
+    }
+  }
+
   /// Whether the family was deleted, by asking the server for its code. Being
   /// refused the family isn't proof enough: this decides if a phone's
   /// medicine reminders stop. Throws when offline.
@@ -117,7 +147,9 @@ class FamilyRepository with FirestorePaths {
   Future<void> updateMember(String fid, String uid, Map<String, dynamic> data) =>
       familyCol(fid, Col.members).doc(uid).update(data);
 
-  Map<String, dynamic> _member(String name, MemberRole role, String lang) => {
+  /// [code] proves to firestore.rules that this phone knows the current one.
+  Map<String, dynamic> _member(String name, MemberRole role, String lang, String code) => {
+    'code': code,
     'name': name,
     'role': role.name,
     'notify': true,
