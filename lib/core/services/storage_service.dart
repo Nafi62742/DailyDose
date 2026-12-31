@@ -40,6 +40,12 @@ class StorageService extends GetxService {
 
   bool get remindersEnabled => _prefs.getBool(StorageKeys.remindersEnabled) ?? true;
 
+  bool get repeatReminders => _prefs.getBool(StorageKeys.repeatReminders) ?? true;
+  Future<void> setRepeatReminders(bool v) => _prefs.setBool(StorageKeys.repeatReminders, v);
+
+  String? get joinCode => _prefs.getString(StorageKeys.joinCode);
+  Future<void> setJoinCode(String v) => _prefs.setString(StorageKeys.joinCode, v);
+
   Future<void> saveMembership({required String familyId, required String name, required MemberRole role}) async {
     await _prefs.setString(StorageKeys.familyId, familyId);
     await _prefs.setString(StorageKeys.memberName, name);
@@ -50,8 +56,21 @@ class StorageService extends GetxService {
 
   Future<void> setRemindersEnabled(bool v) => _prefs.setBool(StorageKeys.remindersEnabled, v);
 
-  Future<void> clearMembership() async {
-    await _prefs.remove(StorageKeys.familyId);
-    await _prefs.remove(StorageKeys.role);
+  Future<void> clearMembership() => clearMembershipIn(_prefs);
+
+  /// Forgets the family and what belongs to it. Also used by the background
+  /// check, where this service doesn't exist.
+  static Future<void> clearMembershipIn(SharedPreferences prefs) async {
+    for (final key in const [
+      StorageKeys.familyId,
+      StorageKeys.role,
+      StorageKeys.joinCode,
+      StorageKeys.alertsSeen,
+      StorageKeys.remindersDay,
+      StorageKeys.snoozes,
+      StorageKeys.clearedDoses,
+    ]) {
+      await prefs.remove(key);
+    }
   }
 }

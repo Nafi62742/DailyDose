@@ -1,4 +1,4 @@
-import 'package:dailydose/core/alerts/reminder_actions.dart';
+import 'package:dailydose/core/alerts/reminder_planner.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 

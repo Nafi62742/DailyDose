@@ -31,6 +31,14 @@ class NotificationsView extends GetView<FamilyController> {
                     value: controller.remindersOn.value,
                     onChanged: controller.setReminders,
                   ),
+                if (s.isPatient && controller.remindersOn.value)
+                  SwitchListTile(
+                    secondary: AppScale.lead(context, const TileIcon(Icons.repeat_rounded)),
+                    title: Text('fam_repeat'.tr),
+                    subtitle: Text('fam_repeat_sub'.tr),
+                    value: controller.repeatOn.value,
+                    onChanged: controller.setRepeat,
+                  ),
                 SwitchListTile(
                   secondary: AppScale.lead(context, const TileIcon(Icons.campaign_rounded)),
                   title: Text('fam_updates'.tr),

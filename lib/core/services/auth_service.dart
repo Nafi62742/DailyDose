@@ -30,6 +30,16 @@ class AuthService extends GetxService {
     await _auth.signInAnonymously().timeout(const Duration(seconds: 8));
   }
 
+  /// Deletes this phone's anonymous account. The next family gets a new one.
+  Future<void> deleteAccount() async {
+    try {
+      await _auth.currentUser?.delete();
+    } catch (e) {
+      debugPrint('Could not delete the account, signing out instead: $e');
+      await _auth.signOut();
+    }
+  }
+
   /// Only valid once signed in.
   String get uid => _auth.currentUser!.uid;
 }

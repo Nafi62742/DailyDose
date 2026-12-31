@@ -9,6 +9,7 @@ import '../../core/utils/l10n.dart';
 import '../../data/models/member_model.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/avatars.dart';
+import '../../widgets/feedback.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/page_app_bar.dart';
 import '../../widgets/section_header.dart';
@@ -103,6 +104,16 @@ class FamilyView extends GetView<FamilyController> {
               icon: const Icon(Icons.logout),
               label: Text('fam_leave'.tr),
             ),
+            const SizedBox(height: 8),
+            if (controller.canDeleteFamily)
+              TextButton.icon(
+                onPressed: controller.deleteFamily,
+                style: TextButton.styleFrom(foregroundColor: t.colorScheme.error),
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: Text('fam_delete'.tr),
+              )
+            else
+              InfoNote('fam_delete_who'.tr),
             const SizedBox(height: 24),
             const Center(child: LogoMark(size: 40)),
             const SizedBox(height: 8),

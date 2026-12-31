@@ -1,6 +1,8 @@
 import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
+import '../alerts/alert_planner.dart';
+import 'time_utils.dart';
 
 /// Where a scheduled item stands right now.
 enum SlotState { upcoming, due, late, taken, skipped, missed }
@@ -129,6 +131,44 @@ List<ScheduleSlot> buildSchedule({
     return a.type == b.type ? a.title.compareTo(b.title) : (a.type == LogType.meal ? -1 : 1);
   });
   return slots;
+}
+
+/// Yesterday evening's doses and meals that can still be marked, shown on
+/// Today for a few hours after midnight: those nobody marked, and those marked
+/// since midnight, so a wrong tap can be undone.
+///
+/// [now] is the family's clock and [midnight] the real moment its day began.
+/// Things added after their own time ([since] for the family) weren't due.
+List<ScheduleSlot> lastNightSlots({
+  required List<MedicineModel> medicines,
+  required List<MealModel> meals,
+  required List<LogModel> logs,
+  required DateTime now,
+  required DateTime midnight,
+  required int graceMinutes,
+  DateTime? since,
+}) {
+  final days = AlertPlanner.daysToCheck(now, graceMinutes);
+  if (days.length < 2) return const [];
+  final (day, nowMinutes) = days.first;
+  final key = TimeUtils.dateKey(day);
+  final added = {for (final m in medicines) m.id: m.createdAt};
+  return buildSchedule(
+    medicines: medicines,
+    meals: meals,
+    logs: logs.where((l) => l.dateKey == key).toList(),
+    nowMinutes: nowMinutes,
+    graceMinutes: graceMinutes,
+    day: key,
+  ).where((s) {
+    if (s.minutes < 18 * 60) return false;
+    final log = s.log;
+    // No time yet: marked a moment ago, not confirmed by the server.
+    if (s.isDone) return log?.at == null || !log!.at!.isBefore(midnight);
+    if (log != null) return true;
+    final due = midnight.subtract(Duration(minutes: 24 * 60 - s.minutes));
+    return ![?added[s.refId], ?since].any((t) => t.isAfter(due));
+  }).toList();
 }
 
 /// Parts of the day the Today screen groups items into.

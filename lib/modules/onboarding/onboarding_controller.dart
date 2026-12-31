@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,6 +6,7 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/language_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/join_code.dart';
+import '../../core/utils/net_error.dart';
 import '../../data/models/member_model.dart';
 import '../../data/repositories/family_repository.dart';
 
@@ -98,16 +96,11 @@ class OnboardingController extends GetxController {
       await _storage.saveMembership(familyId: fid, name: name, role: role.value);
       Get.offAllNamed(AppRoutes.main);
     } catch (e) {
-      error.value = _isOffline(e) ? 'err_offline'.tr : 'err_generic'.trParams({'error': '$e'});
+      error.value = isOfflineError(e) ? 'err_offline'.tr : 'err_generic'.trParams({'error': '$e'});
     } finally {
       busy.value = false;
     }
   }
-
-  /// Firebase Auth and Firestore each have their own code for "no internet".
-  static bool _isOffline(Object e) =>
-      e is TimeoutException ||
-      (e is FirebaseException && const {'network-request-failed', 'unavailable'}.contains(e.code));
 
   @override
   void onClose() {

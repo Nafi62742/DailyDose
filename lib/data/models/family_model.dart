@@ -19,6 +19,9 @@ class FamilyModel {
   final int graceMinutes;
   final DateTime? createdAt;
 
+  /// Uid of the phone that set the family up.
+  final String? createdBy;
+
   const FamilyModel({
     required this.id,
     required this.name,
@@ -28,6 +31,7 @@ class FamilyModel {
     this.timeZone,
     this.graceMinutes = AppConstants.defaultGraceMinutes,
     this.createdAt,
+    this.createdBy,
   });
 
   factory FamilyModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -41,6 +45,7 @@ class FamilyModel {
       timeZone: d['timeZone'] as String?,
       graceMinutes: (d['graceMinutes'] as num?)?.toInt() ?? AppConstants.defaultGraceMinutes,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+      createdBy: d['createdBy'] as String?,
     );
   }
 

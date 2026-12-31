@@ -61,6 +61,42 @@ class FamilyRepository with FirestorePaths {
 
   Future<void> leaveFamily(String fid, String uid) => familyCol(fid, Col.members).doc(uid).delete();
 
+  /// Deletes the family and everything in it, for everyone. Needs internet.
+  /// If it is cut off halfway, this phone is still a member and can run it
+  /// again: the family, its code and the members go last, in one step.
+  Future<void> deleteFamily(String fid, String joinCode) async {
+    const online = GetOptions(source: Source.server);
+    // Medicines and meals first, so no phone records "missed" doses for them
+    // while the entries are being deleted.
+    for (final name in [Col.medicines, Col.meals, Col.logs]) {
+      while (true) {
+        final page = await familyCol(fid, name).limit(400).get(online);
+        if (page.docs.isEmpty) break;
+        final batch = db.batch();
+        for (final d in page.docs) {
+          batch.delete(d.reference);
+        }
+        await batch.commit();
+      }
+    }
+    final members = await familyCol(fid, Col.members).get(online);
+    final batch = db.batch();
+    for (final d in members.docs) {
+      batch.delete(d.reference);
+    }
+    if (joinCode.isNotEmpty) batch.delete(db.collection(Col.joinCodes).doc(joinCode));
+    batch.delete(familyDoc(fid));
+    await batch.commit();
+  }
+
+  /// Whether the family was deleted, by asking the server for its code. Being
+  /// refused the family isn't proof enough: this decides if a phone's
+  /// medicine reminders stop. Throws when offline.
+  Future<bool> isDeleted(String fid, String joinCode) async {
+    final doc = await db.collection(Col.joinCodes).doc(joinCode).get(const GetOptions(source: Source.server));
+    return doc.data()?['familyId'] != fid;
+  }
+
   /// Called by the patient's phone on every launch so every phone follows
   /// the patient's real local time (daylight saving, travel).
   Future<void> updatePatientClock(String fid) => familyDoc(fid).update(_patientClock());
@@ -72,7 +108,8 @@ class FamilyRepository with FirestorePaths {
 
   Future<void> updateFamily(String fid, Map<String, dynamic> data) => familyDoc(fid).update(data);
 
-  Stream<FamilyModel> watchFamily(String fid) => familyDoc(fid).snapshots().map(FamilyModel.fromDoc);
+  Stream<FamilyModel> watchFamily(String fid) =>
+      familyDoc(fid).snapshots().where((d) => d.exists).map(FamilyModel.fromDoc);
 
   Stream<List<MemberModel>> watchMembers(String fid) =>
       familyCol(fid, Col.members).snapshots().map((s) => s.docs.map(MemberModel.fromDoc).toList());

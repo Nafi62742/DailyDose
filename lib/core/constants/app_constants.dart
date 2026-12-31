@@ -30,6 +30,18 @@ class StorageKeys {
 
   /// Day (`yyyy-MM-dd`) the patient's reminders were last rebuilt.
   static const remindersDay = 'reminders_day';
+
+  /// Whether a medicine rings again when it isn't marked.
+  static const repeatReminders = 'repeat_reminders';
+
+  /// Doses put off with "Later" (see Snooze).
+  static const snoozes = 'snoozes';
+
+  /// Log ids of marked doses whose reminders were already stopped.
+  static const clearedDoses = 'cleared_doses';
+
+  /// This family's code, to tell whether the family was deleted.
+  static const joinCode = 'join_code';
 }
 
 /// Firestore collection names.

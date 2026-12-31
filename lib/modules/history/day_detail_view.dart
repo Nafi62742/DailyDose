@@ -9,6 +9,7 @@ import '../../widgets/feedback.dart';
 import '../../widgets/page_app_bar.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/slot_tile.dart';
+import '../today/today_controller.dart';
 import 'history_controller.dart';
 
 /// One past day (`Get.arguments` is its dateKey), split into Medicines and
@@ -19,6 +20,7 @@ class DayDetailView extends GetView<HistoryController> {
   @override
   Widget build(BuildContext context) {
     final key = Get.arguments as String;
+    final today = Get.find<TodayController>();
     return Scaffold(
       appBar: pageAppBar(context, TimeUtils.friendlyDay(key, controller.s.now)),
       body: Obx(() {
@@ -42,7 +44,15 @@ class DayDetailView extends GetView<HistoryController> {
                 for (final slot in day.ofType(type))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: SlotTile(slot: slot),
+                    // Yesterday can still be put right, e.g. a dose taken but
+                    // not marked.
+                    child: key == today.yesterdayKey
+                        ? SlotTile(
+                            slot: slot,
+                            onTaken: (status) => today.mark(slot, status, day: key),
+                            onUndo: () => today.undo(slot, day: key),
+                          )
+                        : SlotTile(slot: slot),
                   ),
               ],
           ],

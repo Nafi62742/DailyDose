@@ -20,6 +20,7 @@ import 'package:dailydose/data/repositories/family_repository.dart';
 import 'package:dailydose/data/repositories/log_repository.dart';
 import 'package:dailydose/data/repositories/meal_repository.dart';
 import 'package:dailydose/data/repositories/medicine_repository.dart';
+import 'package:dailydose/modules/family/family_controller.dart';
 import 'package:dailydose/modules/medicines/medicine_form_controller.dart';
 import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
 import 'package:dailydose/modules/shell/main_shell_controller.dart';
@@ -126,6 +127,16 @@ class _FakeFamilyRepo extends FamilyRepository {
   Future<void> updatePatientClock(String fid) async {}
   @override
   Future<void> updateMember(String fid, String uid, Map<String, dynamic> data) async {}
+
+  /// What deleting does: null works, otherwise it is thrown.
+  Object? deleteError;
+  var deleted = 0;
+  @override
+  Future<void> deleteFamily(String fid, String joinCode) async {
+    if (deleteError != null) throw deleteError!;
+    deleted++;
+  }
+
   @override
   Future<void> updateFamily(String fid, Map<String, dynamic> data) async {}
 }
@@ -154,6 +165,9 @@ class _FakeLogRepo extends LogRepository {
 }
 
 class _FakeAuth extends AuthService {
+  var accountDeleted = false;
+  @override
+  Future<void> deleteAccount() async => accountDeleted = true;
   @override
   String get uid => _uid;
 }
@@ -169,7 +183,11 @@ class _FakeNotifications extends NotificationService {
   @override
   Future<void> requestExactAlarms() async {}
   @override
-  Future<void> rescheduleAll({required List<MedicineModel> medicines, required List<MealModel> meals}) async {}
+  Future<void> rescheduleAll({
+    required List<MedicineModel> medicines,
+    required List<MealModel> meals,
+    Set<String> done = const {},
+  }) async {}
   @override
   Future<void> cancelAll() async {}
 }
@@ -293,6 +311,56 @@ void main() {
     expect(c.error.value, 'No internet connection. Connect and try again.');
     expect(c.busy.value, isFalse);
     await Get.deleteAll(force: true);
+  });
+
+  testWidgets('deleting the family needs its code, and survives being offline', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = Get.find<FamilyRepository>() as _FakeFamilyRepo;
+    final family = Get.find<FamilyController>();
+    final storage = Get.find<StorageService>();
+    final confirm = find.widgetWithText(FilledButton, 'Delete everything');
+
+    Future<void> openAndType(String code) async {
+      unawaited(family.deleteFamily());
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.pump();
+    }
+
+    Get.snackbar('DailyDose', 'A message that is still showing');
+    await openAndType('WRONG1');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, 0);
+    expect(confirm, findsNothing);
+
+    repo.deleteError = FirebaseException(plugin: 'firestore', code: 'unavailable');
+    await openAndType('K7MQ2P');
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('No internet connection. Connect and try again.'), findsOneWidget);
+    // Still open and ready to try again, not stuck on its spinner.
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+    expect(storage.familyId, _fid);
+    expect(family.s.closing, isFalse);
+
+    repo.deleteError = null;
+    await tester.enterText(find.byType(TextField).last, 'k7mq2p');
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(repo.deleted, 1);
+    expect(storage.familyId, isNull);
+    expect(Get.currentRoute, AppRoutes.onboarding);
+    expect((Get.find<AuthService>() as _FakeAuth).accountDeleted, isTrue);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   const scales = [0.95, 1.08, 1.38, 1.7, 2.0];
