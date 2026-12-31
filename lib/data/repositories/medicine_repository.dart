@@ -12,7 +12,13 @@ class MedicineRepository with FirestorePaths {
   Future<void> create(String fid, MedicineModel m, {required String addedBy}) =>
       familyCol(fid, Col.medicines).add({...m.toMap(), 'createdAt': FieldValue.serverTimestamp(), 'addedBy': addedBy});
 
-  Future<void> update(String fid, MedicineModel m) => familyCol(fid, Col.medicines).doc(m.id).update(m.toMap());
+  /// Saves an edit. The pill count is only written when [stockChanged]:
+  /// doses taken while the form was open have already lowered it.
+  Future<void> update(String fid, MedicineModel m, {required bool stockChanged}) {
+    final data = m.toMap();
+    if (!stockChanged) data.remove('stock');
+    return familyCol(fid, Col.medicines).doc(m.id).update(data);
+  }
 
   Future<void> setActive(String fid, String id, bool active) =>
       familyCol(fid, Col.medicines).doc(id).update({'active': active});

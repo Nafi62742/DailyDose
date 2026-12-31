@@ -1,3 +1,6 @@
+> **Not about DailyDose.** This describes a different app, RunMate, and is kept for reference only.
+> For DailyDose, see [notification_system.md](../notification_system.md).
+
 # Notification System — Local, Offline, and Push
 
 There are **three separate notification mechanisms** in this app, and they're easy to conflate

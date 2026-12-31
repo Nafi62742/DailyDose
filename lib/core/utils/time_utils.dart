@@ -22,6 +22,10 @@ class TimeUtils {
 
   static DateTime parseDateKey(String key) => DateFormat('yyyy-MM-dd').parse(key);
 
+  /// The calendar day before [d]. Not "24 hours ago", which lands on the
+  /// wrong day when clocks change.
+  static DateTime dayBefore(DateTime d) => DateTime(d.year, d.month, d.day - 1);
+
   /// "27 Dec" for a `yyyy-MM-dd` key.
   static String shortDate(String key) => DateFormat('d MMM', L10n.intlLocale).format(parseDateKey(key));
 

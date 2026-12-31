@@ -58,11 +58,11 @@ class AlertRunner {
     if (!familySnap.exists) return;
     final family = FamilyModel.fromDoc(familySnap);
     final now = family.now;
-    final dateKey = TimeUtils.dateKey(now);
+    final firstDay = AlertPlanner.daysToCheck(now, family.graceMinutes).first.$1;
     final results = await Future.wait([
       q(_family.collection(Col.medicines)),
       q(_family.collection(Col.meals)),
-      q(_family.collection(Col.logs).where('dateKey', isEqualTo: dateKey)),
+      q(_family.collection(Col.logs).where('dateKey', isGreaterThanOrEqualTo: TimeUtils.dateKey(firstDay))),
     ]);
     final meSnap = await _family.collection(Col.members).doc(uid).get(const GetOptions(source: Source.server));
     final medicines = results[0].docs.map(MedicineModel.fromDoc).toList();
@@ -77,7 +77,9 @@ class AlertRunner {
     );
   }
 
-  /// Records slots that just became missed, then shows what's new.
+  /// Records slots that just became missed, then shows what's new. [logs]
+  /// must cover today, and yesterday too while its late doses still count
+  /// (see [AlertPlanner.daysToCheck]).
   Future<void> check({
     required FamilyModel family,
     required MemberModel? me,
@@ -87,22 +89,28 @@ class AlertRunner {
   }) async {
     final now = family.now;
     final dateKey = TimeUtils.dateKey(now);
-    final today = logs.where((l) => l.dateKey == dateKey).toList();
+    final days = AlertPlanner.daysToCheck(now, family.graceMinutes);
+    final keys = {for (final (day, _) in days) TimeUtils.dateKey(day)};
+    final current = logs.where((l) => keys.contains(l.dateKey)).toList();
 
     // 1. Missed slots. Any phone may record them; a transaction makes sure
     //    only the first one does, so the family gets a single alert.
-    final missed = AlertPlanner.findMissed(
-      medicines: medicines,
-      meals: meals,
-      logs: today,
-      dateKey: dateKey,
-      nowMinutes: now.hour * 60 + now.minute,
-      graceMinutes: family.graceMinutes,
-      slotInstant: (m) => TimeUtils.familyInstant(now, m, family.utcOffsetMinutes, family.timeZone),
-    );
-    for (final s in missed) {
-      final log = await _recordMissed(dateKey, s);
-      if (log != null) today.add(log);
+    for (final (day, nowMinutes) in days) {
+      final key = TimeUtils.dateKey(day);
+      final missed = AlertPlanner.findMissed(
+        medicines: medicines,
+        meals: meals,
+        logs: current,
+        dateKey: key,
+        nowMinutes: nowMinutes,
+        graceMinutes: family.graceMinutes,
+        slotInstant: (m) => TimeUtils.familyInstant(day, m, family.utcOffsetMinutes, family.timeZone),
+        since: family.createdAt,
+      );
+      for (final s in missed) {
+        final log = await _recordMissed(key, s);
+        if (log != null) current.add(log);
+      }
     }
 
     // 2. Alerts this phone hasn't shown yet.
@@ -112,9 +120,9 @@ class AlertRunner {
     if (stored == null) {
       // First run on this phone: start from what's already there instead
       // of announcing the whole day at once.
-      seen.addAll(today.map(AlertPlanner.signature));
+      seen.addAll(current.map(AlertPlanner.signature));
     } else {
-      final alerts = AlertPlanner.plan(logs: today, seen: seen, myUid: uid, now: DateTime.now());
+      final alerts = AlertPlanner.plan(logs: current, seen: seen, myUid: uid, now: DateTime.now());
       for (final a in alerts) {
         if (me?.notify ?? true) {
           final (title, body) = alertText(a, family.patientName);
@@ -135,7 +143,7 @@ class AlertRunner {
       }
       seen.add(sig);
     }
-    final yesterday = TimeUtils.dateKey(now.subtract(const Duration(days: 1)));
+    final yesterday = TimeUtils.dateKey(TimeUtils.dayBefore(now));
     seen = AlertPlanner.prune(seen, [dateKey, yesterday]);
     await prefs.setStringList(StorageKeys.alertsSeen, seen.toList());
   }

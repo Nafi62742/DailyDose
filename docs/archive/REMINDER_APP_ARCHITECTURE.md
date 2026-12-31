@@ -1,3 +1,6 @@
+> **Not about DailyDose.** This describes an earlier app, `reminder_app`, and is kept for reference only.
+> For DailyDose, see [DAILYDOSE_ARCHITECTURE.md](../DAILYDOSE_ARCHITECTURE.md).
+
 # Architecture
 
 `reminder_app` is an **offline-only** reminder app. There is no backend, no

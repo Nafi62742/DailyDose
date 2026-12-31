@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 /// Anonymous Firebase sign-in: no passwords for an elderly patient to
@@ -9,12 +10,26 @@ class AuthService extends GetxService {
   // widget tests swap in a fake service).
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
+  /// Signs in at startup if it can. A new phone may be offline: the app must
+  /// still open, so a failure is left for [ensureSignedIn] to retry.
   Future<AuthService> init() async {
-    if (_auth.currentUser == null) {
-      await _auth.signInAnonymously();
+    try {
+      await ensureSignedIn();
+    } catch (e) {
+      debugPrint('Sign-in at startup failed, will retry on create/join: $e');
     }
     return this;
   }
 
+  bool get isSignedIn => _auth.currentUser != null;
+
+  /// Signs in unless this phone already is. Throws when it can't (offline).
+  /// The timeout keeps a dead connection from holding up the splash screen.
+  Future<void> ensureSignedIn() async {
+    if (isSignedIn) return;
+    await _auth.signInAnonymously().timeout(const Duration(seconds: 8));
+  }
+
+  /// Only valid once signed in.
   String get uid => _auth.currentUser!.uid;
 }

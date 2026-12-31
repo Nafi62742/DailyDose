@@ -20,8 +20,10 @@ import 'package:dailydose/data/repositories/family_repository.dart';
 import 'package:dailydose/data/repositories/log_repository.dart';
 import 'package:dailydose/data/repositories/meal_repository.dart';
 import 'package:dailydose/data/repositories/medicine_repository.dart';
+import 'package:dailydose/modules/medicines/medicine_form_controller.dart';
 import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
 import 'package:dailydose/modules/shell/main_shell_controller.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -131,6 +133,11 @@ class _FakeFamilyRepo extends FamilyRepository {
 class _FakeMedicineRepo extends MedicineRepository {
   @override
   Stream<List<MedicineModel>> watchAll(String fid) => Stream.value(_medicines);
+
+  /// Whether each saved edit wrote the pill count.
+  final stockWrites = <bool>[];
+  @override
+  Future<void> update(String fid, MedicineModel m, {required bool stockChanged}) async => stockWrites.add(stockChanged);
 }
 
 class _FakeMealRepo extends MealRepository {
@@ -149,6 +156,11 @@ class _FakeLogRepo extends LogRepository {
 class _FakeAuth extends AuthService {
   @override
   String get uid => _uid;
+}
+
+class _OfflineAuth extends AuthService {
+  @override
+  Future<void> ensureSignedIn() async => throw FirebaseException(plugin: 'auth', code: 'network-request-failed');
 }
 
 class _FakeNotifications extends NotificationService {
@@ -240,6 +252,47 @@ Future<void> _back(WidgetTester tester) async {
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
+  });
+
+  testWidgets('editing a medicine only writes the pill count if it was changed', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = Get.find<MedicineRepository>() as _FakeMedicineRepo;
+
+    await _open(tester, AppRoutes.medicineForm, arguments: _medicines[0]);
+    var form = Get.find<MedicineFormController>();
+    form.notesCtrl.text = 'New note';
+    await form.save();
+    await tester.pumpAndSettle();
+    expect(repo.stockWrites, [false]);
+
+    await _open(tester, AppRoutes.medicineForm, arguments: _medicines[0]);
+    form = Get.find<MedicineFormController>();
+    form.stockCtrl.text = '30';
+    await form.save();
+    await tester.pumpAndSettle();
+    expect(repo.stockWrites, [false, true]);
+
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a new phone that is offline opens, and says so on create', (tester) async {
+    await _setUp(AppTranslations.english, member: false);
+    await Get.delete<AuthService>(force: true);
+    Get.put<AuthService>(await _OfflineAuth().init(), permanent: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.onboarding));
+    await tester.pumpAndSettle();
+
+    final c = Get.find<OnboardingController>();
+    c.chooseRole(MemberRole.patient);
+    c.nameCtrl.text = 'Mom';
+    await c.submit();
+    await tester.pumpAndSettle();
+    expect(c.error.value, 'No internet connection. Connect and try again.');
+    expect(c.busy.value, isFalse);
+    await Get.deleteAll(force: true);
   });
 
   const scales = [0.95, 1.08, 1.38, 1.7, 2.0];

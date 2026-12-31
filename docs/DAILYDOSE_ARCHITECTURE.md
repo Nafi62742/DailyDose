@@ -1,7 +1,6 @@
 # DailyDose — Architecture
 
-Same structure and conventions as the earlier reminder app
-([ARCHITECTURE.md](ARCHITECTURE.md)): GetX for state/DI/routing,
+Same structure and conventions as the earlier reminder app: GetX for state/DI/routing,
 `app/ core/ data/ modules/ widgets/` layers, services registered with
 `Get.putAsync` before `runApp`, one shell route with an `IndexedStack` of
 four tabs. The big difference: **it is not offline-only.** The whole point
@@ -153,6 +152,8 @@ counting late or missed items. Taps give a light haptic.
 
 ## Notifications
 
+More detail: [notification_system.md](notification_system.md).
+
 | Path | Who gets it | Trigger | Channel |
 |---|---|---|---|
 | Reminder "Time for Metformin", with a **Taken / Ate** button | Patient only | Local alarms (`zonedSchedule`) | `dose_reminders_v1` |
@@ -209,7 +210,8 @@ the write and sends it later.
 - **Pill counts.** Optional `stock` and `perDose`. Marking taken / undoing
   changes `stock` with `FieldValue.increment` in the same batch as the
   entry (batches queue offline; transactions don't). "Running low" is about
-  3 days' worth (`MedicineModel.lowDays`).
+  3 days' worth (`MedicineModel.lowDays`). Editing a medicine only writes
+  `stock` if the person changed it, so doses taken meanwhile still count.
 - **Reminders follow the shared data.** `SessionController` on the patient's
   phone watches medicines and meals and rebuilds all local alarms (debounced)
   whenever anyone changes them.
@@ -223,7 +225,11 @@ the write and sends it later.
 - **Missed-check lookback (6 hours).** Phones only flag slots whose deadline
   passed in the last 6 hours (long enough for a delayed background check to
   catch up), and skip doses of a medicine added after that dose's time — so
-  adding a medicine mid-day doesn't produce a burst of stale alerts.
+  adding a medicine mid-day doesn't produce a burst of stale alerts. Early in
+  the day they check yesterday too, because a late-night dose's grace period
+  ends after midnight (`AlertPlanner.daysToCheck`).
+- **Opens offline.** If sign-in fails at startup, the app still opens;
+  creating or joining a family signs in first, or says there's no internet.
 
 ## Not done yet / ideas
 

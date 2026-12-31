@@ -1,6 +1,7 @@
 import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
+import '../utils/time_utils.dart';
 
 /// A dose or meal whose time + grace period passed with nothing marked.
 class MissedSlot {
@@ -52,9 +53,22 @@ class AlertPlanner {
 
   static String signature(LogModel l) => '${l.id}:${l.status.name}';
 
+  /// The days to check at [now], each with the minutes passed since that
+  /// day's midnight. Just after midnight that includes yesterday (at 00:15,
+  /// 1455 minutes), whose late doses only run out of grace the next day.
+  static List<(DateTime, int)> daysToCheck(DateTime now, int graceMinutes) {
+    final minutes = now.hour * 60 + now.minute;
+    return [
+      if (minutes < lookback.inMinutes + graceMinutes) (TimeUtils.dayBefore(now), minutes + 24 * 60),
+      (now, minutes),
+    ];
+  }
+
   /// Slots of [dateKey] that are past `time + grace` with no entry.
   /// [slotInstant] turns a slot's minutes into the real moment it happened
-  /// (in the patient's timezone), to skip doses of a medicine added later.
+  /// (in the patient's timezone), to skip doses of a medicine added later,
+  /// and anything from before the family itself was set up ([since]).
+  /// [nowMinutes] counts from [dateKey]'s midnight; see [daysToCheck].
   static List<MissedSlot> findMissed({
     required List<MedicineModel> medicines,
     required List<MealModel> meals,
@@ -63,6 +77,7 @@ class AlertPlanner {
     required int nowMinutes,
     required int graceMinutes,
     required DateTime Function(int minutes) slotInstant,
+    DateTime? since,
   }) {
     final taken = {for (final l in logs) l.id};
     final out = <MissedSlot>[];
@@ -71,7 +86,7 @@ class AlertPlanner {
       // Same rule as the Today screen: still "due" up to and including the deadline.
       if (deadline >= nowMinutes || deadline <= nowMinutes - lookback.inMinutes) return;
       if (taken.contains(s.logId(dateKey))) return;
-      if (createdAt != null && createdAt.isAfter(slotInstant(s.slotMinutes))) return;
+      if ([?createdAt, ?since].any((t) => t.isAfter(slotInstant(s.slotMinutes)))) return;
       out.add(s);
     }
 

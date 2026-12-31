@@ -1,6 +1,8 @@
 # Miscellaneous
 *.class
 *.lock
+# Kept in git, so every machine builds with the same package versions.
+!/pubspec.lock
 *.log
 *.pyc
 *.swp

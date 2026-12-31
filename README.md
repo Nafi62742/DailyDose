@@ -39,3 +39,4 @@ with WorkManager for background checks.
 
 - First-time setup: [docs/SETUP.md](docs/SETUP.md)
 - How it works: [docs/DAILYDOSE_ARCHITECTURE.md](docs/DAILYDOSE_ARCHITECTURE.md)
+- Notifications: [docs/notification_system.md](docs/notification_system.md)

@@ -54,7 +54,7 @@ class SessionController extends GetxController {
   AlertRunner? _alerts;
   StreamSubscription<List<LogModel>>? _logSub;
   String? _logDay;
-  final _todayLogs = <LogModel>[];
+  final _recentLogs = <LogModel>[];
   Timer? _alertTimer;
   Timer? _checkDebounce;
   bool _checking = false;
@@ -94,23 +94,24 @@ class SessionController extends GetxController {
   void _startLiveAlerts() {
     if (!Get.isRegistered<LiveAlerts>()) return;
     _alerts = Get.find<LiveAlerts>().runnerFor(familyId: familyId, uid: uid);
-    _followToday();
+    _followLogs();
     _alertTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      _followToday();
+      _followLogs();
       _queueAlertCheck();
     });
     ever(medicines, (_) => _queueAlertCheck());
     ever(meals, (_) => _queueAlertCheck());
   }
 
-  /// (Re)subscribes to today's entries; the day rolls over at midnight.
-  void _followToday() {
+  /// (Re)subscribes to today's and yesterday's entries (a late-night dose is
+  /// only missed after midnight); the days roll over at midnight.
+  void _followLogs() {
     if (_logDay == todayKey) return;
     _logDay = todayKey;
     _logSub?.cancel();
-    _todayLogs.clear();
-    _logSub = logRepo.watchDay(familyId, todayKey).listen((logs) {
-      _todayLogs
+    _recentLogs.clear();
+    _logSub = logRepo.watchSince(familyId, TimeUtils.dateKey(TimeUtils.dayBefore(now))).listen((logs) {
+      _recentLogs
         ..clear()
         ..addAll(logs);
       _queueAlertCheck();
@@ -128,7 +129,7 @@ class SessionController extends GetxController {
     if (runner == null || f == null || !medicinesLoaded.value || !mealsLoaded.value || _checking) return;
     _checking = true;
     try {
-      await runner.check(family: f, me: me, medicines: medicines, meals: meals, logs: [..._todayLogs]);
+      await runner.check(family: f, me: me, medicines: medicines, meals: meals, logs: [..._recentLogs]);
     } catch (e) {
       // Next minute's check tries again.
     } finally {

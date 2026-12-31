@@ -19,6 +19,9 @@ class MedicineFormController extends GetxController {
   /// Optional pill count: how many are left now, and how many one dose uses.
   final stockCtrl = TextEditingController();
   final perDoseCtrl = TextEditingController();
+
+  /// The count as first shown, to tell whether the person changed it.
+  String _shownStock = '';
   final times = <int>[].obs;
   final foodTiming = FoodTiming.any.obs;
 
@@ -56,6 +59,7 @@ class MedicineFormController extends GetxController {
       startDate.value = m.startDate;
       endDate.value = m.endDate;
       if (m.stock != null) stockCtrl.text = MedicineModel.count(m.stock! < 0 ? 0 : m.stock!);
+      _shownStock = stockCtrl.text;
       if (m.perDose != 1) perDoseCtrl.text = MedicineModel.count(m.perDose);
     } else {
       times.assignAll([8 * 60]);
@@ -164,7 +168,7 @@ class MedicineFormController extends GetxController {
     saving.value = true;
     try {
       if (isEdit) {
-        await s.medicineRepo.update(s.familyId, m);
+        await s.medicineRepo.update(s.familyId, m, stockChanged: stockCtrl.text.trim() != _shownStock);
       } else {
         await s.medicineRepo.create(s.familyId, m, addedBy: s.myName.value);
       }

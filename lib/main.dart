@@ -45,7 +45,8 @@ Future<void> main() async {
   Get.put(MealRepository(), permanent: true);
   Get.put(LogRepository(), permanent: true);
 
-  final hasFamily = Get.find<StorageService>().familyId != null;
+  // The family screens need a signed-in user; without one, start at onboarding.
+  final hasFamily = Get.find<StorageService>().familyId != null && Get.find<AuthService>().isSignedIn;
   runApp(DailyDoseApp(initialRoute: hasFamily ? AppRoutes.main : AppRoutes.onboarding, locale: lang.locale));
 }
 

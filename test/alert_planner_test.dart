@@ -1,6 +1,7 @@
 import 'package:dailydose/app/translations/app_translations.dart';
 import 'package:dailydose/core/alerts/alert_planner.dart';
 import 'package:dailydose/core/alerts/alert_runner.dart';
+import 'package:dailydose/core/utils/time_utils.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/meal_model.dart';
 import 'package:dailydose/data/models/medicine_model.dart';
@@ -80,6 +81,48 @@ void main() {
     test('stopped medicines are skipped', () {
       final stopped = MedicineModel(id: 'm3', name: 'Old', dosage: '', times: const [480], active: false);
       expect(missed(now: 9 * 60, meds: [stopped]).map((s) => s.refId), ['b']);
+    });
+  });
+
+  group('late-night doses', () {
+    final night = MedicineModel(id: 'n', name: 'Night', dosage: '', times: const [23 * 60 + 45]);
+
+    /// What gets flagged at [now], over every day the app checks then.
+    List<String> flagged(DateTime now, {int grace = 30, List<LogModel> logs = const [], DateTime? since}) => [
+      for (final (d, minutes) in AlertPlanner.daysToCheck(now, grace))
+        for (final s in AlertPlanner.findMissed(
+          medicines: [night],
+          meals: const [],
+          logs: logs,
+          dateKey: TimeUtils.dateKey(d),
+          nowMinutes: minutes,
+          graceMinutes: grace,
+          slotInstant: (m) => DateTime(d.year, d.month, d.day, 0, m),
+          since: since,
+        ))
+          s.logId(TimeUtils.dateKey(d)),
+    ];
+
+    test('flagged after midnight, on the day they were due', () {
+      expect(flagged(DateTime(2026, 12, 21, 0, 15)), isEmpty);
+      expect(flagged(DateTime(2026, 12, 21, 0, 16)), ['2026-12-20_medicine_n_1425']);
+      expect(flagged(DateTime(2026, 12, 21, 1, 46), grace: 120), ['2026-12-20_medicine_n_1425']);
+    });
+
+    test('not flagged when marked, or past the lookback', () {
+      expect(flagged(DateTime(2026, 12, 21, 1), logs: [log('n', 1425, LogStatus.taken)]), isEmpty);
+      expect(flagged(DateTime(2026, 12, 21, 6, 15)), isEmpty);
+    });
+
+    test('nothing from before the family was set up', () {
+      expect(flagged(DateTime(2026, 12, 21, 1), since: DateTime(2026, 12, 21, 0, 30)), isEmpty);
+    });
+
+    test('yesterday is only checked while its doses still count', () {
+      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 29), 30), hasLength(2));
+      expect(AlertPlanner.daysToCheck(DateTime(2026, 12, 21, 6, 30), 30), hasLength(1));
+      // Over a month boundary too.
+      expect(TimeUtils.dateKey(AlertPlanner.daysToCheck(DateTime(2027, 1, 1), 30).first.$1), '2026-12-31');
     });
   });
 
