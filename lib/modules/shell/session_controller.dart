@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/routes/app_routes.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/language_service.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/alerts/alert_runner.dart';
 import '../../core/alerts/background_alerts.dart';
+import '../../core/alerts/reminder_planner.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/family_model.dart';
@@ -58,6 +61,11 @@ class SessionController extends GetxController {
   Timer? _alertTimer;
   Timer? _checkDebounce;
   bool _checking = false;
+  Set<String> _done = {};
+
+  /// Set while the family is being left or deleted, so nothing is recorded or
+  /// scheduled any more.
+  bool closing = false;
 
   DateTime get now => family.value?.now ?? DateTime.now();
   String get todayKey => TimeUtils.dateKey(now);
@@ -68,10 +76,14 @@ class SessionController extends GetxController {
   void onInit() {
     super.onInit();
     myName.value = storage.memberName ?? '';
-    family.bindStream(familyRepo.watchFamily(familyId));
-    members.bindStream(familyRepo.watchMembers(familyId));
-    medicines.bindStream(medicineRepo.watchAll(familyId));
-    meals.bindStream(mealRepo.watchAll(familyId));
+    // When the family is deleted on another phone, every stream is refused.
+    family.bindStream(familyRepo.watchFamily(familyId).handleError((_) => _checkDeleted()));
+    members.bindStream(familyRepo.watchMembers(familyId).handleError(_ignore));
+    medicines.bindStream(medicineRepo.watchAll(familyId).handleError(_ignore));
+    meals.bindStream(mealRepo.watchAll(familyId).handleError(_ignore));
+    ever(family, (f) {
+      if (f != null && f.joinCode.isNotEmpty && f.joinCode != storage.joinCode) storage.setJoinCode(f.joinCode);
+    });
     once(medicines, (_) => medicinesLoaded.value = true);
     once(meals, (_) => mealsLoaded.value = true);
 
@@ -115,7 +127,46 @@ class SessionController extends GetxController {
         ..clear()
         ..addAll(logs);
       _queueAlertCheck();
-    });
+      if (isPatient) _stopMarkedReminders();
+    }, onError: _ignore);
+  }
+
+  /// Marked here or by someone else: it shouldn't ring any more. Unmarked
+  /// again: it should.
+  void _stopMarkedReminders() {
+    if (closing || !storage.remindersEnabled || !medicinesLoaded.value || !mealsLoaded.value) return;
+    final done = ReminderPlanner.doneIds(_recentLogs);
+    final undone = _done.any((id) => !done.contains(id) && id.startsWith(todayKey));
+    _done = done;
+    if (undone) return _scheduleReminders();
+    _notifications.clearMarked(logs: [..._recentLogs], medicines: [...medicines], meals: [...meals]);
+  }
+
+  static void _ignore(Object _) {}
+
+  Future<void> _checkDeleted() async {
+    final code = family.value?.joinCode ?? storage.joinCode;
+    if (closing || code == null || code.isEmpty) return;
+    try {
+      if (await familyRepo.isDeleted(familyId, code) && !closing) await forgetFamily(message: 'fam_deleted'.tr);
+    } catch (_) {
+      // Offline: checked again next time the app opens.
+    }
+  }
+
+  /// Takes this phone out of the family: no more reminders or alerts, and
+  /// back to the start.
+  Future<void> forgetFamily({String? message}) async {
+    closing = true;
+    _rescheduleDebounce?.cancel();
+    _checkDebounce?.cancel();
+    await _notifications.cancelAll();
+    await BackgroundAlerts.stop();
+    await storage.clearMembership();
+    Get.offAllNamed(AppRoutes.onboarding);
+    if (message != null) {
+      Get.snackbar('app_name'.tr, message, snackPosition: SnackPosition.BOTTOM, margin: const EdgeInsets.all(16));
+    }
   }
 
   void _queueAlertCheck() {
@@ -126,7 +177,7 @@ class SessionController extends GetxController {
   Future<void> _runAlertCheck() async {
     final f = family.value;
     final runner = _alerts;
-    if (runner == null || f == null || !medicinesLoaded.value || !mealsLoaded.value || _checking) return;
+    if (runner == null || f == null || !medicinesLoaded.value || !mealsLoaded.value || _checking || closing) return;
     _checking = true;
     try {
       await runner.check(family: f, me: me, medicines: medicines, meals: meals, logs: [..._recentLogs]);
@@ -149,18 +200,25 @@ class SessionController extends GetxController {
 
   void _scheduleReminders() {
     _rescheduleDebounce?.cancel();
+    if (closing) return;
     _rescheduleDebounce = Timer(const Duration(milliseconds: 600), () {
       if (!storage.remindersEnabled) {
         _notifications.cancelAll();
         return;
       }
-      _notifications.rescheduleAll(medicines: medicines, meals: meals);
+      _notifications.rescheduleAll(medicines: medicines, meals: meals, done: ReminderPlanner.doneIds(_recentLogs));
+      _stopMarkedReminders();
       storage.prefs.setString(StorageKeys.remindersDay, TimeUtils.dateKey(DateTime.now()));
     });
   }
 
   Future<void> setRemindersEnabled(bool v) async {
     await storage.setRemindersEnabled(v);
+    _scheduleReminders();
+  }
+
+  Future<void> setRepeatReminders(bool v) async {
+    await storage.setRepeatReminders(v);
     _scheduleReminders();
   }
 

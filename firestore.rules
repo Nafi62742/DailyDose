@@ -10,17 +10,28 @@ service cloud.firestore {
       return signedIn() &&
         exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid));
     }
+    // Who may delete the whole family: the patient, or whoever set it up.
+    function canDelete(fid) {
+      return isMember(fid) && (
+        get(/databases/$(database)/documents/families/$(fid)).data.createdBy == request.auth.uid ||
+        get(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)).data.role == 'patient');
+    }
 
     // Look up a code by its exact value; codes can't be listed.
     match /joinCodes/{code} {
       allow get: if signedIn();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['familyId']);
+      allow delete: if canDelete(resource.data.familyId);
     }
 
     match /families/{fid} {
       allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid;
-      allow read, update: if isMember(fid);
+      allow read: if isMember(fid);
+      // createdBy decides who may delete the family, so it never changes.
+      allow update: if isMember(fid)
+        && request.resource.data.get('createdBy', '') == resource.data.get('createdBy', '');
+      allow delete: if canDelete(fid);
 
       match /members/{uid} {
         allow read: if isMember(fid);
@@ -30,6 +41,8 @@ service cloud.firestore {
         allow create, delete: if signedIn() && uid == request.auth.uid
           && existsAfter(/databases/$(database)/documents/families/$(fid));
         allow update: if signedIn() && uid == request.auth.uid;
+        // Deleting the whole family removes everyone.
+        allow delete: if canDelete(fid);
       }
 
       match /medicines/{id} {

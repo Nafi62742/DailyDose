@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,54 +17,7 @@ import '../../data/repositories/log_repository.dart';
 import '../../firebase_options.dart';
 import '../constants/app_constants.dart';
 import '../services/notification_service.dart';
-import '../utils/time_utils.dart';
-
-/// What a reminder is about, carried in the notification so its button can
-/// record the right dose or meal without opening the app.
-class ReminderPayload {
-  static const takenAction = 'taken';
-
-  final LogType type;
-  final String refId;
-  final String name;
-  final String? detail;
-  final int slotMinutes;
-
-  const ReminderPayload({
-    required this.type,
-    required this.refId,
-    required this.name,
-    required this.slotMinutes,
-    this.detail,
-  });
-
-  String encode() =>
-      jsonEncode({'type': type.name, 'refId': refId, 'name': name, 'detail': detail, 'slot': slotMinutes});
-
-  static ReminderPayload? decode(String? s) {
-    if (s == null) return null;
-    try {
-      final d = jsonDecode(s) as Map<String, dynamic>;
-      return ReminderPayload(
-        type: LogType.parse(d['type'] as String?),
-        refId: d['refId'] as String,
-        name: d['name'] as String? ?? '',
-        detail: d['detail'] as String?,
-        slotMinutes: (d['slot'] as num).toInt(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// The day a tap belongs to: a 11:30 PM dose tapped at 12:10 AM is
-  /// yesterday's, not tomorrow's.
-  static String dayFor(DateTime familyNow, int slotMinutes) {
-    final nowMinutes = familyNow.hour * 60 + familyNow.minute;
-    final day = slotMinutes > nowMinutes + 60 ? familyNow.subtract(const Duration(days: 1)) : familyNow;
-    return TimeUtils.dateKey(day);
-  }
-}
+import 'reminder_planner.dart';
 
 /// Android calls this in a background isolate when the app isn't running.
 @pragma('vm:entry-point')
@@ -77,9 +29,10 @@ void onReminderActionInBackground(NotificationResponse response) {
 /// the Today screen: same entry, same pill count change. Works offline too:
 /// Firestore keeps the write and sends it when the phone is back online.
 Future<void> recordReminderAction(NotificationResponse response) async {
-  if (response.actionId != ReminderPayload.takenAction) return;
   final p = ReminderPayload.decode(response.payload);
   if (p == null) return;
+  if (response.actionId == ReminderPayload.snoozeAction) return _snooze(p);
+  if (response.actionId != ReminderPayload.takenAction) return;
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -112,10 +65,13 @@ Future<void> recordReminderAction(NotificationResponse response) async {
     );
     final previous = logSnap?.exists == true ? LogModel.fromDoc(logSnap!).status : null;
     var stockChange = 0.0;
+    // False if the medicine was stopped or moved to another time meanwhile.
+    var keepDaily = true;
     if (p.type == LogType.medicine) {
       final medSnap = await read(family.collection(Col.medicines).doc(p.refId));
       if (medSnap?.exists == true) {
         final m = MedicineModel.fromDoc(medSnap!);
+        keepDaily = m.isCurrent(dateKey) && m.times.contains(p.slotMinutes);
         if (m.tracksStock) stockChange = m.stockChange(previous, LogStatus.taken);
       }
     }
@@ -139,9 +95,9 @@ Future<void> recordReminderAction(NotificationResponse response) async {
 
     // A short "Done" note, so Mom knows the tap worked.
     await _setUpLanguage(prefs);
-    final notifications = Get.isRegistered<NotificationService>()
-        ? Get.find<NotificationService>()
-        : await NotificationService().init();
+    final notifications = await _notifications();
+    // Saved, so stop today's other reminders for it.
+    await notifications.clearDose(p, dateKey, keepDaily: keepDaily);
     await notifications.showFamilyUpdate(
       (p.type == LogType.meal ? 'notif_marked_ate' : 'notif_marked_taken').trParams({'name': p.name}),
       null,
@@ -152,6 +108,20 @@ Future<void> recordReminderAction(NotificationResponse response) async {
     debugPrint('Reminder action failed: $e');
   }
 }
+
+/// "Later": no Firebase needed, only this phone's alarms change.
+Future<void> _snooze(ReminderPayload p) async {
+  try {
+    await _setUpLanguage(await SharedPreferences.getInstance());
+    // The patient's phone, so its own clock is the patient's.
+    await (await _notifications()).snooze(p, ReminderPayload.dayFor(DateTime.now(), p.slotMinutes));
+  } catch (e) {
+    debugPrint('Snooze failed: $e');
+  }
+}
+
+Future<NotificationService> _notifications() async =>
+    Get.isRegistered<NotificationService>() ? Get.find<NotificationService>() : await NotificationService().init();
 
 /// Translations exist in the app's isolate; a background one sets them up.
 Future<void> _setUpLanguage(SharedPreferences prefs) async {

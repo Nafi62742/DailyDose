@@ -19,8 +19,11 @@ void main() {
         final cs = t.colorScheme;
         final c = t.extension<AppColors>()!;
         final card = cs.surfaceContainerLow;
-        void check(String what, Color fg, Color bg, [double min = 7]) =>
-            expect(_contrast(fg, bg), greaterThanOrEqualTo(min), reason: '$what: ${_contrast(fg, bg).toStringAsFixed(2)}');
+        void check(String what, Color fg, Color bg, [double min = 7]) => expect(
+          _contrast(fg, bg),
+          greaterThanOrEqualTo(min),
+          reason: '$what: ${_contrast(fg, bg).toStringAsFixed(2)}',
+        );
 
         check('big card text', c.onHero, c.hero);
         check('taken on card', c.taken, card);

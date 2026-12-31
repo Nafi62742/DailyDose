@@ -48,9 +48,9 @@ class AlertRunner {
   DocumentReference<Map<String, dynamic>> get _family => db.collection(Col.families).doc(familyId);
 
   /// Background check: read the day from the server, then [check].
-  /// [onData] gets the fresh medicine list and meal times first.
+  /// [onData] gets the fresh medicines, meal times and entries first.
   Future<void> runFromServer({
-    Future<void> Function(List<MedicineModel> medicines, List<MealModel> meals)? onData,
+    Future<void> Function(List<MedicineModel> medicines, List<MealModel> meals, List<LogModel> logs)? onData,
   }) async {
     Future<QuerySnapshot<Map<String, dynamic>>> q(Query<Map<String, dynamic>> query) =>
         query.get(const GetOptions(source: Source.server));
@@ -67,13 +67,14 @@ class AlertRunner {
     final meSnap = await _family.collection(Col.members).doc(uid).get(const GetOptions(source: Source.server));
     final medicines = results[0].docs.map(MedicineModel.fromDoc).toList();
     final meals = results[1].docs.map(MealModel.fromDoc).toList();
-    await onData?.call(medicines, meals);
+    final logs = results[2].docs.map(LogModel.fromDoc).toList();
+    await onData?.call(medicines, meals, logs);
     await check(
       family: family,
       me: meSnap.exists ? MemberModel.fromDoc(meSnap) : null,
       medicines: medicines,
       meals: meals,
-      logs: results[2].docs.map(LogModel.fromDoc).toList(),
+      logs: logs,
     );
   }
 

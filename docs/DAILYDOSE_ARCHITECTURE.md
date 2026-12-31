@@ -172,7 +172,7 @@ More detail: [notification_system.md](notification_system.md).
 
 | Path | Who gets it | Trigger | Channel |
 |---|---|---|---|
-| Reminder "Time for Metformin", with a **Taken / Ate** button | Patient only | Local alarms (`zonedSchedule`) | `dose_reminders_v1` |
+| Reminder "Time for Metformin", with **Taken / Ate** and **Later** buttons; repeats after 10 and 20 minutes if not marked | Patient only | Local alarms (`zonedSchedule`) | `dose_reminders_v1` |
 | "✅ Mom took Metformin" | Everyone except whoever marked it | Each phone sees the new entry | `family_updates` |
 | "⚠️ Mom hasn't taken…" | Everyone, patient included | Each phone checks the schedule | `family_updates` |
 | "💊 Metformin is running low" | Everyone, once a day until refilled | Each phone checks pill counts | `family_updates` |
@@ -244,6 +244,17 @@ the write and sends it later.
   adding a medicine mid-day doesn't produce a burst of stale alerts. Early in
   the day they check yesterday too, because a late-night dose's grace period
   ends after midnight (`AlertPlanner.daysToCheck`).
+- **Last night's doses.** After midnight, Today shows yesterday's late unmarked
+  doses under "Last night" (`lastNightSlots` in `schedule_builder.dart`). Marking one
+  saves it on yesterday. Yesterday can also be corrected from History.
+- **Deleting a family.** Family → Delete, for the patient or whoever created
+  the family (`createdBy`), after typing the family code. There is no server,
+  so the phone deletes the medicines, meals and entries in pages, then the
+  members, join code and family in one batch (`FamilyRepository.deleteFamily`).
+  If it is interrupted, the family is still there and it can be run again.
+  Other phones find the join code gone, cancel their reminders and go back to
+  the start. `firestore.rules` (`canDelete`) enforces who may do this, so the
+  rules must be deployed with the app.
 - **Opens offline.** If sign-in fails at startup, the app still opens;
   creating or joining a family signs in first, or says there's no internet.
 

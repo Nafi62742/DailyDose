@@ -12,10 +12,13 @@ import 'package:workmanager/workmanager.dart';
 import '../../app/translations/app_translations.dart';
 import '../../firebase_options.dart';
 import '../constants/app_constants.dart';
+import '../../data/repositories/family_repository.dart';
 import '../services/notification_service.dart';
+import '../services/storage_service.dart';
 import '../../data/models/member_model.dart';
 import '../utils/time_utils.dart';
 import 'alert_runner.dart';
+import 'reminder_planner.dart';
 
 /// The free replacement for server pushes: Android runs this about every
 /// 15 minutes, even with the app closed. Android may stretch the gap when
@@ -79,24 +82,39 @@ Future<void> runBackgroundCheck() async {
 
   final notifications = await NotificationService().init();
   // On the patient's phone, rebuild the reminders once a day: medicine
-  // courses schedule a few weeks ahead, and a course may have ended.
+  // courses and repeats are only set some days ahead.
   final today = TimeUtils.dateKey(DateTime.now());
-  final refreshReminders =
+  final reminders =
       prefs.getString(StorageKeys.role) == MemberRole.patient.name &&
-      (prefs.getBool(StorageKeys.remindersEnabled) ?? true) &&
-      prefs.getString(StorageKeys.remindersDay) != today;
-  await AlertRunner(
+      (prefs.getBool(StorageKeys.remindersEnabled) ?? true);
+  final runner = AlertRunner(
     db: FirebaseFirestore.instance,
     prefs: prefs,
     notifications: notifications,
     familyId: familyId,
     uid: user.uid,
-  ).runFromServer(
-    onData: refreshReminders
-        ? (medicines, meals) async {
-            await notifications.rescheduleAll(medicines: medicines, meals: meals);
-            await prefs.setString(StorageKeys.remindersDay, today);
-          }
-        : null,
   );
+  try {
+    await runner.runFromServer(
+      onData: !reminders
+          ? null
+          : (medicines, meals, logs) async {
+              if (prefs.getString(StorageKeys.remindersDay) != today) {
+                final done = ReminderPlanner.doneIds(logs);
+                await notifications.rescheduleAll(medicines: medicines, meals: meals, done: done);
+                await prefs.setString(StorageKeys.remindersDay, today);
+              }
+              // Marked on another phone: stop asking for it here.
+              await notifications.clearMarked(logs: logs, medicines: medicines, meals: meals);
+            },
+    );
+  } on FirebaseException catch (e) {
+    if (e.code != 'permission-denied') rethrow;
+    // Refused: if the family was deleted, its reminders must stop here too.
+    final code = prefs.getString(StorageKeys.joinCode);
+    if (code == null || !await FamilyRepository().isDeleted(familyId, code)) return;
+    await notifications.cancelAll();
+    await StorageService.clearMembershipIn(prefs);
+    await BackgroundAlerts.stop();
+  }
 }

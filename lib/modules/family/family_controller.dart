@@ -1,18 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../app/routes/app_routes.dart';
-import '../../core/services/notification_service.dart';
-import '../../core/alerts/background_alerts.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/l10n.dart';
+import '../../core/utils/net_error.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/meal_model.dart';
+import '../../data/models/member_model.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/labeled_field.dart';
 import '../shell/session_controller.dart';
+import 'delete_family_dialog.dart';
 
 /// Backs the Family hub and every sub-screen pushed from it (invite,
 /// members, meal times, notifications, language).
@@ -20,6 +21,7 @@ class FamilyController extends GetxController {
   final s = Get.find<SessionController>();
   final version = ''.obs;
   final remindersOn = true.obs;
+  final repeatOn = true.obs;
 
   static const graceOptions = [15, 30, 45, 60, 90, 120];
 
@@ -27,6 +29,7 @@ class FamilyController extends GetxController {
   void onInit() {
     super.onInit();
     remindersOn.value = s.storage.remindersEnabled;
+    repeatOn.value = s.storage.repeatReminders;
     PackageInfo.fromPlatform().then((p) => version.value = '${p.version} (${p.buildNumber})');
   }
 
@@ -51,6 +54,11 @@ class FamilyController extends GetxController {
   Future<void> setReminders(bool v) async {
     remindersOn.value = v;
     await s.setRemindersEnabled(v);
+  }
+
+  Future<void> setRepeat(bool v) async {
+    repeatOn.value = v;
+    await s.setRepeatReminders(v);
   }
 
   Future<void> setGrace(int minutes) => s.familyRepo.updateFamily(s.familyId, {'graceMinutes': minutes});
@@ -136,10 +144,35 @@ class FamilyController extends GetxController {
     );
     if (!ok) return;
     await s.familyRepo.leaveFamily(s.familyId, s.uid);
-    await Get.find<NotificationService>().cancelAll();
-    await BackgroundAlerts.stop();
-    await s.storage.prefs.remove(StorageKeys.alertsSeen);
-    await s.storage.clearMembership();
-    Get.offAllNamed(AppRoutes.onboarding);
+    await s.forgetFamily();
+  }
+
+  /// Only the patient, or whoever set the family up (see firestore.rules).
+  bool get canDeleteFamily => s.me?.role == MemberRole.patient || s.family.value?.createdBy == s.uid;
+
+  /// Deletes everything, for everyone. Typing the family code first keeps it
+  /// from happening by a stray tap.
+  Future<void> deleteFamily() async {
+    final code = s.family.value?.joinCode ?? '';
+    if (code.isEmpty) return;
+    await Get.dialog<void>(
+      DeleteFamilyDialog(code: code, onDelete: () => _deleteEverything(code)),
+      barrierDismissible: false,
+    );
+  }
+
+  /// Returns what went wrong, or null once the family is gone.
+  Future<String?> _deleteEverything(String code) async {
+    s.closing = true;
+    try {
+      await s.familyRepo.deleteFamily(s.familyId, code);
+    } catch (e) {
+      s.closing = false;
+      return isOfflineError(e) ? 'err_offline'.tr : 'err_generic'.trParams({'error': '$e'});
+    }
+    await s.forgetFamily(message: 'fam_deleted'.tr);
+    // Last: the family screens need the account until they are gone.
+    await s.auth.deleteAccount();
+    return null;
   }
 }

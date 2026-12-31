@@ -66,6 +66,33 @@ class TodayView extends GetView<TodayController> {
                     child: _LowStockCard(medicines: controller.lowStock),
                   ),
                 ),
+              if (!loading && controller.lastNight.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SectionHeader(
+                      'sec_last_night'.tr,
+                      icon: Icons.nights_stay_rounded,
+                      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.separated(
+                    itemCount: controller.lastNight.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) {
+                      final slot = controller.lastNight[i], day = controller.yesterdayKey;
+                      return SlotTile(
+                        slot: slot,
+                        onTaken: (status) => controller.mark(slot, status, day: day),
+                        onUndo: () => controller.undo(slot, day: day),
+                      );
+                    },
+                  ),
+                ),
+              ],
               if (loading)
                 const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
               else if (slots.isEmpty)

@@ -15,7 +15,8 @@ The overall design is in [DAILYDOSE_ARCHITECTURE.md](DAILYDOSE_ARCHITECTURE.md).
 
 ## Reminders
 
-Code: `lib/core/services/notification_service.dart`.
+Code: `lib/core/services/notification_service.dart` sets the alarms.
+`lib/core/alerts/reminder_planner.dart` decides which ones, and is unit-tested.
 
 - **When they are rebuilt:** all pending reminders are cancelled and scheduled
   again when medicines, meal times or the phone's language change
@@ -28,7 +29,24 @@ Code: `lib/core/services/notification_service.dart`.
 - **After a restart:** the boot receiver in `AndroidManifest.xml` restores them.
 - **Turning them off:** Family → Preferences → Notifications, on the patient's phone.
 
-### The Taken / Ate button
+### Repeats
+
+If a medicine isn't marked, its reminder comes again 10 and 20 minutes later
+(`ReminderPlanner.repeatAfter`). Meals don't repeat. These are one-time alarms set for the next 3
+days, and each rebuild moves them forward. If the app isn't opened and the
+background check doesn't run for 3 days, only the main reminder keeps coming.
+
+- **Turning them off:** the "Repeat if not marked" switch, on the patient's phone.
+- **Marked in the app or with the button:** the dose's remaining reminders are
+  cancelled (`clearDose`).
+- **Marked on another phone:** they are cancelled when this phone next sees the
+  entry: at once if the app is open, otherwise at the next background check.
+  A repeat can still arrive before that.
+
+Cancelling a daily alarm cancels every day, so `clearDose` sets it again
+starting tomorrow.
+
+### The Taken / Ate and Later buttons
 
 Code: `lib/core/alerts/reminder_actions.dart`. Android only for now: iOS needs a
 notification category, which isn't set up.
@@ -37,6 +55,9 @@ The reminder carries its dose as JSON (`ReminderPayload`). Tapping the button
 writes the same entry, and changes the pill count the same way, as the Today
 screen. If the app is closed this runs in a background isolate. A dose tapped
 after midnight is recorded on the day it was due (`ReminderPayload.dayFor`).
+
+**Later (10 min)** shows the same reminder again after 10 minutes. It records
+nothing, so the dose can still be flagged as missed.
 
 ## Family alerts
 
