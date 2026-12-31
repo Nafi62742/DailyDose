@@ -71,7 +71,7 @@ class _MedicineCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              m.times.map(TimeUtils.format).join('  ·  '),
+              m.asNeeded ? m.asNeededLabel : m.times.map(TimeUtils.format).join('  ·  '),
               style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary),
             ),
             if (m.stockLabel case final stock?)

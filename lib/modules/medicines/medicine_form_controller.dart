@@ -25,6 +25,14 @@ class MedicineFormController extends GetxController {
   final times = <int>[].obs;
   final foodTiming = FoodTiming.any.obs;
 
+  /// Taken only when needed, instead of at [times].
+  final asNeeded = false.obs;
+
+  /// Hours between two doses: null until chosen, 0 for no minimum. Never
+  /// guessed: a wrong gap could do harm.
+  final gapHours = RxnInt();
+  static const gapChoices = [2, 3, 4, 6, 8, 12, 24];
+
   /// Course dates (`yyyy-MM-dd`); null start = from today, null end = no end.
   final startDate = RxnString();
   final endDate = RxnString();
@@ -56,6 +64,8 @@ class MedicineFormController extends GetxController {
       notesCtrl.text = m.notes ?? '';
       times.assignAll(m.times);
       foodTiming.value = m.foodTiming;
+      asNeeded.value = m.asNeeded;
+      if (m.asNeeded) gapHours.value = (m.minGapMinutes ?? 0) ~/ 60;
       startDate.value = m.startDate;
       endDate.value = m.endDate;
       if (m.stock != null) stockCtrl.text = MedicineModel.count(m.stock! < 0 ? 0 : m.stock!);
@@ -136,7 +146,11 @@ class MedicineFormController extends GetxController {
       error.value = 'err_med_name'.tr;
       return;
     }
-    if (times.isEmpty) {
+    if (asNeeded.value && gapHours.value == null) {
+      error.value = 'err_med_gap'.tr;
+      return;
+    }
+    if (!asNeeded.value && times.isEmpty) {
       error.value = 'err_med_times'.tr;
       return;
     }
@@ -155,7 +169,9 @@ class MedicineFormController extends GetxController {
       id: editing?.id ?? '',
       name: name,
       dosage: dosageCtrl.text.trim(),
-      times: [...times],
+      times: asNeeded.value ? const [] : [...times],
+      asNeeded: asNeeded.value,
+      minGapMinutes: asNeeded.value && gapHours.value! > 0 ? gapHours.value! * 60 : null,
       foodTiming: foodTiming.value,
       prescribedBy: opt(prescribedByCtrl),
       notes: opt(notesCtrl),

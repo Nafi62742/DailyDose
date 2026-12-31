@@ -33,6 +33,13 @@ class MedicineModel {
   /// Daily dose times, minutes since midnight, sorted.
   final List<int> times;
   final FoodTiming foodTiming;
+
+  /// Taken only when needed, e.g. a painkiller: no [times], so no reminders
+  /// and nothing to miss.
+  final bool asNeeded;
+
+  /// For [asNeeded]: the least time between two doses, or null for no limit.
+  final int? minGapMinutes;
   final String? prescribedBy;
   final String? notes;
 
@@ -57,6 +64,8 @@ class MedicineModel {
     required this.dosage,
     required this.times,
     this.foodTiming = FoodTiming.any,
+    this.asNeeded = false,
+    this.minGapMinutes,
     this.prescribedBy,
     this.notes,
     this.active = true,
@@ -69,12 +78,15 @@ class MedicineModel {
 
   factory MedicineModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
+    final asNeeded = d['asNeeded'] as bool? ?? false;
     final times = ((d['times'] as List?) ?? const []).map((e) => (e as num).toInt()).toList()..sort();
     return MedicineModel(
       id: doc.id,
       name: d['name'] as String? ?? '',
       dosage: d['dosage'] as String? ?? '',
-      times: times,
+      times: asNeeded ? const [] : times,
+      asNeeded: asNeeded,
+      minGapMinutes: (d['minGapMinutes'] as num?)?.toInt(),
       foodTiming: FoodTiming.parse(d['foodTiming'] as String?),
       prescribedBy: d['prescribedBy'] as String?,
       notes: d['notes'] as String?,
@@ -90,7 +102,9 @@ class MedicineModel {
   Map<String, dynamic> toMap() => {
     'name': name,
     'dosage': dosage,
-    'times': [...times]..sort(),
+    'times': asNeeded ? const <int>[] : ([...times]..sort()),
+    'asNeeded': asNeeded,
+    'minGapMinutes': asNeeded ? minGapMinutes : null,
     'foodTiming': foodTiming.value,
     'prescribedBy': prescribedBy,
     'notes': notes,
@@ -112,7 +126,9 @@ class MedicineModel {
   /// Warn when about [lowDays] days are left.
   static const lowDays = 3;
 
-  bool get isLow => stock != null && stock! <= perDay * lowDays;
+  /// Nobody knows how often an [asNeeded] one is used, so there it's the last
+  /// [lowDays] doses.
+  bool get isLow => stock != null && stock! <= (asNeeded ? perDose : perDay) * lowDays;
 
   /// How [stock] changes when a dose's entry goes from [from] to [to]
   /// (null = no entry): taking it uses [perDose], undoing gives it back.
@@ -158,6 +174,15 @@ class MedicineModel {
     }
     return until;
   }
+
+  /// "4 hours", or null without a minimum gap.
+  String? get gapLabel => minGapMinutes == null ? null : L10n.tr('need_hours', {'n': minGapMinutes! ~/ 60});
+
+  /// "As needed · at least 4 hours apart".
+  String get asNeededLabel => [
+    'need_title'.tr,
+    if (gapLabel != null) 'need_apart'.trParams({'gap': gapLabel!}),
+  ].join(' · ');
 
   String get subtitle =>
       [if (dosage.isNotEmpty) dosage, if (foodTiming != FoodTiming.any) foodTiming.label].join(' · ');

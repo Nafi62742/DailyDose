@@ -30,6 +30,7 @@ class LogRepository with FirestorePaths {
     required String byUid,
     required String byName,
     double stockChange = 0,
+    DateTime? takenAt,
   }) {
     // One batch, so the pill count and the entry change together. Batches
     // also queue offline, unlike transactions.
@@ -45,6 +46,7 @@ class LogRepository with FirestorePaths {
       'at': FieldValue.serverTimestamp(),
       'byUid': byUid,
       'byName': byName,
+      if (takenAt != null) 'takenAt': Timestamp.fromDate(takenAt),
     });
     if (stockChange != 0) {
       batch.update(familyCol(fid, Col.medicines).doc(refId), {'stock': FieldValue.increment(stockChange)});

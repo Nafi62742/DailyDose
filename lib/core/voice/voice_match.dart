@@ -1,4 +1,5 @@
 import '../../data/models/log_model.dart';
+import '../../data/models/medicine_model.dart';
 import '../utils/schedule_builder.dart';
 
 /// What someone said, matched to the day's checklist. Only a suggestion: the
@@ -10,10 +11,13 @@ class VoiceMatch {
   /// Doses and meals it could mean, the likeliest first.
   final List<ScheduleSlot> slots;
 
+  /// "As needed" medicines that were named.
+  final List<MedicineModel> asNeeded;
+
   /// False when the words had nothing to do with medicines or meals.
   final bool understood;
 
-  const VoiceMatch({this.status, this.slots = const [], this.understood = true});
+  const VoiceMatch({this.status, this.slots = const [], this.asNeeded = const [], this.understood = true});
 }
 
 /// Matches [heard] to [slots] with word lists, in English and Bangla. Pure, so
@@ -21,7 +25,7 @@ class VoiceMatch {
 ///
 /// Only doses that are due, late or missed are offered. Someone saying the
 /// same thing twice must not end up marking their next dose.
-VoiceMatch matchVoice(String heard, List<ScheduleSlot> slots) {
+VoiceMatch matchVoice(String heard, List<ScheduleSlot> slots, {List<MedicineModel> asNeeded = const []}) {
   final words = _words(heard);
   if (words.isEmpty) return const VoiceMatch(understood: false);
   final status = _status(words);
@@ -31,11 +35,15 @@ VoiceMatch matchVoice(String heard, List<ScheduleSlot> slots) {
   final medicines = slots.where((s) => s.type == LogType.medicine).toList();
   final meals = slots.where((s) => s.type == LogType.meal).toList();
   final namedMedicines = medicines.where((s) => _names(words, s.title)).toList();
+  // One that is never due can't be skipped either.
+  final needed = status == LogStatus.skipped
+      ? const <MedicineModel>[]
+      : asNeeded.where((m) => _names(words, m.name)).toList();
   final namedMeals = meals.where((s) => _namesMeal(words, s.title)).toList();
 
   // Medicines first: "I took Metformin after lunch" isn't about lunch.
   final List<ScheduleSlot> meant;
-  if (namedMedicines.isNotEmpty) {
+  if (namedMedicines.isNotEmpty || needed.isNotEmpty) {
     meant = namedMedicines;
   } else if (saidMedicine) {
     meant = medicines;
@@ -54,7 +62,7 @@ VoiceMatch matchVoice(String heard, List<ScheduleSlot> slots) {
       final due = (a.state == SlotState.due ? 0 : 1).compareTo(b.state == SlotState.due ? 0 : 1);
       return due != 0 ? due : b.minutes.compareTo(a.minutes);
     });
-  return VoiceMatch(status: status, slots: waiting);
+  return VoiceMatch(status: status, slots: waiting, asNeeded: needed);
 }
 
 // ---------------------------------------------------------------- words ----

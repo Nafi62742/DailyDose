@@ -42,6 +42,10 @@ class LogModel {
   final String? byName;
   final String? note;
 
+  /// Only on doses of an "as needed" medicine: when it was taken, by the
+  /// phone's clock. [at] can be hours later if the phone was offline.
+  final DateTime? takenAt;
+
   const LogModel({
     required this.id,
     required this.dateKey,
@@ -55,7 +59,12 @@ class LogModel {
     this.byUid,
     this.byName,
     this.note,
+    this.takenAt,
   });
+
+  /// An extra dose, not one on the schedule. It doesn't count towards how much
+  /// of the schedule was followed.
+  bool get asNeeded => takenAt != null;
 
   static String docId(String dateKey, LogType type, String refId, int slot) => '${dateKey}_${type.name}_${refId}_$slot';
 
@@ -74,6 +83,7 @@ class LogModel {
       byUid: d['byUid'] as String?,
       byName: d['byName'] as String?,
       note: d['note'] as String?,
+      takenAt: (d['takenAt'] as Timestamp?)?.toDate(),
     );
   }
 }

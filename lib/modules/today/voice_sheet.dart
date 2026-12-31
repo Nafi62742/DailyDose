@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/services/language_service.dart';
 import '../../core/utils/app_scale.dart';
+import '../../core/utils/as_needed.dart';
 import '../../core/utils/schedule_builder.dart';
 import '../../core/utils/time_utils.dart';
 import '../../core/voice/voice_input.dart';
@@ -12,6 +13,8 @@ import '../../core/voice/voice_match.dart';
 import '../../data/models/log_model.dart';
 import '../../widgets/avatars.dart';
 import '../../widgets/feedback.dart';
+import '../../widgets/info_card.dart';
+import 'as_needed_card.dart';
 import 'today_controller.dart';
 
 /// Listens for "I took my medicine", then shows which doses that could mean.
@@ -142,8 +145,12 @@ class _VoiceSheetState extends State<VoiceSheet> {
     // Read here so the choices follow what is marked meanwhile, here or on
     // another phone.
     final slots = [..._today.lastNight, ..._today.slots];
-    final match = matchVoice(_heard, slots);
+    final match = matchVoice(_heard, slots, asNeeded: [for (final n in _today.asNeeded) n.medicine]);
     final choices = match.slots.where((s) => !_saved.containsKey(_idOf(s))).toList();
+    final needed = [
+      for (final n in _today.asNeeded)
+        if (match.asNeeded.contains(n.medicine) && !_saved.containsKey(n.medicine.id)) n,
+    ];
     final message = switch (_problem) {
       VoiceProblem.noPermission => 'voice_no_permission'.tr,
       VoiceProblem.notAvailable => 'voice_not_available'.tr,
@@ -151,7 +158,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
       VoiceProblem.nothingHeard => 'voice_nothing_heard'.tr,
       VoiceProblem.other => 'voice_failed'.tr,
       null when !match.understood => 'voice_unclear'.tr,
-      null when choices.isEmpty && _saved.isEmpty => 'voice_none_waiting'.tr,
+      null when choices.isEmpty && needed.isEmpty && _saved.isEmpty => 'voice_none_waiting'.tr,
       null => null,
     };
 
@@ -178,13 +185,15 @@ class _VoiceSheetState extends State<VoiceSheet> {
         if (message != null) ...[
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center, style: t.textTheme.titleMedium),
-        ] else if (choices.isNotEmpty) ...[
+        ] else if (choices.isNotEmpty || needed.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            (choices.length == 1 ? 'voice_ask_one' : 'voice_ask_many').tr,
+            (choices.length + needed.length == 1 ? 'voice_ask_one' : 'voice_ask_many').tr,
             textAlign: TextAlign.center,
             style: t.textTheme.titleLarge,
           ),
+          for (final item in needed)
+            Padding(padding: const EdgeInsets.only(top: 12), child: _neededChoice(context, item)),
           for (final slot in choices)
             Padding(padding: const EdgeInsets.only(top: 12), child: _choice(context, slot, match.status)),
         ],
@@ -194,6 +203,28 @@ class _VoiceSheetState extends State<VoiceSheet> {
         else
           OutlinedButton.icon(onPressed: _listen, icon: const Icon(Icons.mic_rounded), label: Text('voice_again'.tr)),
       ],
+    );
+  }
+
+  Widget _neededChoice(BuildContext context, AsNeededState item) {
+    final wait = item.waitUntil;
+    return InfoCard(
+      leading: IconAvatar.medicine(context),
+      title: item.medicine.name,
+      subtitles: [
+        item.medicine.subtitle,
+        if (wait != null) 'need_wait'.trParams({'time': _today.familyTime(wait)}),
+      ],
+      below: FilledButton.icon(
+        onPressed: () async {
+          if (await takeAsNeeded(_today, item)) {
+            _update(() => _saved[item.medicine.id] = item.medicine.name);
+          }
+        },
+        icon: const Icon(Icons.check_rounded),
+        label: Text('need_take'.tr),
+      ),
+      padding: const EdgeInsets.all(16),
     );
   }
 

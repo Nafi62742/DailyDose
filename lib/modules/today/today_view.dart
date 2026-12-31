@@ -11,6 +11,7 @@ import '../../core/utils/l10n.dart';
 import '../../core/utils/time_utils.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/slot_tile.dart';
+import 'as_needed_card.dart';
 import 'today_controller.dart';
 import 'voice_sheet.dart';
 import '../../widgets/feedback.dart';
@@ -25,7 +26,7 @@ class TodayView extends GetView<TodayController> {
     return Scaffold(
       // For the patient, who may find speaking easier than reading and tapping.
       floatingActionButton: Obx(
-        () => s.isPatient && controller.slots.isNotEmpty
+        () => s.isPatient && (controller.slots.isNotEmpty || controller.asNeeded.isNotEmpty)
             ? FloatingActionButton.extended(
                 // The Medicines tab has a button too, on the same page.
                 heroTag: 'voice',
@@ -108,7 +109,7 @@ class TodayView extends GetView<TodayController> {
               ],
               if (loading)
                 const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
-              else if (slots.isEmpty)
+              else if (slots.isEmpty && controller.asNeeded.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -121,7 +122,7 @@ class TodayView extends GetView<TodayController> {
                     ),
                   ),
                 )
-              else
+              else ...[
                 for (final (section, items) in controller.sections) ...[
                   SliverToBoxAdapter(
                     child: Padding(
@@ -147,6 +148,27 @@ class TodayView extends GetView<TodayController> {
                     ),
                   ),
                 ],
+                if (controller.asNeeded.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: SectionHeader(
+                        'need_title'.tr,
+                        icon: Icons.healing_rounded,
+                        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                      ),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList.separated(
+                      itemCount: controller.asNeeded.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) => AsNeededCard(controller.asNeeded[i]),
+                    ),
+                  ),
+                ],
+              ],
               // Room to scroll the last item clear of the Speak button.
               SliverToBoxAdapter(child: SizedBox(height: s.isPatient ? AppScale.size(context, 88) : 24)),
             ],

@@ -73,9 +73,9 @@ class HistoryController extends GetxController {
   DaySummary _summarize(String key, List<LogModel> l) =>
       DaySummary(key, buildSchedule(medicines: const [], meals: const [], logs: l, nowMinutes: null, graceMinutes: 0));
 
-  /// Share of logged medicine doses that were taken, over the window.
+  /// Share of scheduled medicine doses that were taken, over the window.
   double? get medicineAdherence {
-    final meds = logs.where((l) => l.type == LogType.medicine).toList();
+    final meds = logs.where((l) => l.type == LogType.medicine && !l.asNeeded).toList();
     if (meds.isEmpty) return null;
     return meds.where((l) => l.status == LogStatus.taken).length / meds.length;
   }

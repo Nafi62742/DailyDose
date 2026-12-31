@@ -232,6 +232,28 @@ class AppTranslations extends Translations {
     'notif_action_later': 'Later (10 min)',
     'sec_last_night': 'Last night',
 
+    // Medicines taken only when needed
+    'need_title': 'As needed',
+    'need_hours': '@n hours',
+    'need_apart': 'at least @gap apart',
+    'need_no_gap': 'No minimum gap',
+    'need_none_lately': 'None today or yesterday',
+    'need_last': 'Last taken: @time',
+    'need_today': '@n today',
+    'need_wait': 'Wait until @time',
+    'need_ok': 'The @gap gap has passed',
+    'need_take': 'Took it now',
+    'need_undo': 'Undo last dose',
+    'need_early_title': 'Too soon for @name',
+    'need_early_body':
+        'It was last taken at @last and should be at least @gap apart, so not before @next. If it was taken anyway, record it so the family can see.',
+    'need_early_yes': 'It was taken',
+    'med_every_day': 'Every day, at set times',
+    'med_as_needed': 'Only when needed',
+    'med_gap': 'Least time between doses',
+    'med_gap_note': 'For example a painkiller. There are no reminders. Use the gap from the doctor or the packet.',
+    'err_med_gap': 'Choose the least time between doses.',
+
     // Marking by voice
     'voice_button': 'Speak',
     'voice_listening': 'I’m listening…',
@@ -539,6 +561,28 @@ class AppTranslations extends Translations {
     'notif_still': 'এখনো খাওয়া হয়নি: @name',
     'notif_action_later': 'পরে (১০ মিনিট)',
     'sec_last_night': 'গত রাত',
+
+    // Medicines taken only when needed
+    'need_title': 'প্রয়োজনে',
+    'need_hours': '@n ঘণ্টা',
+    'need_apart': 'অন্তত @gap পরপর',
+    'need_no_gap': 'কোনো ন্যূনতম বিরতি নেই',
+    'need_none_lately': 'আজ বা গতকাল খাওয়া হয়নি',
+    'need_last': 'শেষ খেয়েছেন: @time',
+    'need_today': 'আজ @n বার',
+    'need_wait': '@time পর্যন্ত অপেক্ষা করুন',
+    'need_ok': '@gap বিরতি পার হয়েছে',
+    'need_take': 'এখন খেয়েছি',
+    'need_undo': 'শেষ ডোজ বাতিল করুন',
+    'need_early_title': '@name খাওয়ার সময় হয়নি',
+    'need_early_body':
+        'শেষ খাওয়া হয়েছে @last-এ। অন্তত @gap বিরতি দরকার, তাই @next-এর আগে নয়। তবু খেয়ে থাকলে লিখে রাখুন, যাতে পরিবার দেখতে পায়।',
+    'need_early_yes': 'খাওয়া হয়েছে',
+    'med_every_day': 'প্রতিদিন, নির্দিষ্ট সময়ে',
+    'med_as_needed': 'শুধু প্রয়োজনে',
+    'med_gap': 'দুই ডোজের মধ্যে ন্যূনতম সময়',
+    'med_gap_note': 'যেমন ব্যথার ওষুধ। এর জন্য রিমাইন্ডার আসে না। ডাক্তার বা প্যাকেটে লেখা বিরতি দিন।',
+    'err_med_gap': 'দুই ডোজের মধ্যে ন্যূনতম সময় বেছে নিন।',
 
     // Marking by voice
     'voice_button': 'বলুন',

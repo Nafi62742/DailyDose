@@ -25,6 +25,7 @@ import 'package:dailydose/modules/family/family_controller.dart';
 import 'package:dailydose/modules/medicines/medicine_form_controller.dart';
 import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
 import 'package:dailydose/modules/shell/main_shell_controller.dart';
+import 'package:dailydose/modules/today/today_controller.dart';
 import 'package:dailydose/modules/today/voice_sheet.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,15 @@ const _medicines = [
     startDate: '2099-01-01',
     endDate: '2099-01-07',
   ),
+  MedicineModel(
+    id: 'm6',
+    name: 'Paracetamol Extra Strength Painkiller',
+    dosage: '500 mg, 1 or 2 tablets',
+    times: [],
+    asNeeded: true,
+    minGapMinutes: 6 * 60,
+    stock: 2,
+  ),
   MedicineModel(id: 'm5', name: 'Azithromycin', dosage: '500 mg', times: [9 * 60], endDate: '2020-01-05'),
 ];
 
@@ -113,6 +123,22 @@ final _logs = [
   _log(_yesterday, LogType.medicine, 'm1', _medicines[0].name, 21 * 60, LogStatus.missed),
   _log(_yesterday, LogType.meal, 'l', 'Lunch', 13 * 60 + 30, LogStatus.taken),
 ];
+
+/// The as-needed medicine, taken [ago].
+LogModel _neededLog(Duration ago) {
+  final at = DateTime.now().subtract(ago);
+  return LogModel(
+    id: 'needed',
+    dateKey: _today,
+    type: LogType.medicine,
+    refId: 'm6',
+    refName: 'Paracetamol Extra Strength Painkiller',
+    slotMinutes: at.hour * 60 + at.minute,
+    status: LogStatus.taken,
+    byName: 'Caregiver Test Person',
+    takenAt: at,
+  );
+}
 
 class _FakeFamilyRepo extends FamilyRepository {
   @override
@@ -150,7 +176,12 @@ class _FakeMedicineRepo extends MedicineRepository {
   /// Whether each saved edit wrote the pill count.
   final stockWrites = <bool>[];
   @override
-  Future<void> update(String fid, MedicineModel m, {required bool stockChanged}) async => stockWrites.add(stockChanged);
+  Future<void> update(String fid, MedicineModel m, {required bool stockChanged}) async {
+    stockWrites.add(stockChanged);
+    saved.add(m);
+  }
+
+  final saved = <MedicineModel>[];
 }
 
 class _FakeMealRepo extends MealRepository {
@@ -174,13 +205,23 @@ class _FakeLogRepo extends LogRepository {
     required String byName,
     String? detail,
     double stockChange = 0,
-  }) async => marked.add('${type.name} $refName ${status.name} $dateKey');
+    DateTime? takenAt,
+  }) async {
+    marked.add('${type.name} $refName ${status.name} $dateKey');
+    if (takenAt != null) extra.add('$takenAt $stockChange');
+  }
+
+  /// Doses marked as "as needed".
+  final extra = <String>[];
+
+  /// How long ago the as-needed medicine was taken.
+  var neededAgo = const Duration(hours: 1);
 
   @override
   Stream<List<LogModel>> watchDay(String fid, String dateKey) =>
       Stream.value(_logs.where((l) => l.dateKey == dateKey).toList());
   @override
-  Stream<List<LogModel>> watchSince(String fid, String fromDateKey) => Stream.value(_logs);
+  Stream<List<LogModel>> watchSince(String fid, String fromDateKey) => Stream.value([..._logs, _neededLog(neededAgo)]);
 }
 
 /// A microphone that hears whatever the test says.
@@ -407,6 +448,62 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  for (final (ago, tooSoon) in [(const Duration(hours: 1), true), (const Duration(hours: 7), false)]) {
+    testWidgets('an as-needed dose ${ago.inHours} h after the last ${tooSoon ? 'warns first' : 'is just saved'}', (
+      tester,
+    ) async {
+      await _setUp(AppTranslations.english, member: true);
+      final repo = Get.find<LogRepository>() as _FakeLogRepo..neededAgo = ago;
+      await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+      await tester.pumpAndSettle();
+      final take = find.text('Took it now');
+      await tester.scrollUntilVisible(take, 300, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(take);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Wait until'), tooSoon ? findsOneWidget : findsNothing);
+
+      await tester.tap(take);
+      await tester.pumpAndSettle();
+      if (tooSoon) {
+        expect(repo.marked, isEmpty);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(repo.marked, isEmpty);
+        await tester.tap(take);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('It was taken'));
+        await tester.pumpAndSettle();
+      }
+      expect(repo.marked, ['medicine Paracetamol Extra Strength Painkiller taken $_today']);
+      // One pill less, and it carries the moment it was taken.
+      expect(repo.extra.single, endsWith(' -1.0'));
+      // A double tap in the same minute counts once.
+      Get.find<TodayController>().takeNow(_medicines[4]);
+      expect(repo.marked, hasLength(1));
+      await Get.deleteAll(force: true);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets('an as-needed medicine needs a chosen gap, and saves no times', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = Get.find<MedicineRepository>() as _FakeMedicineRepo;
+    await _open(tester, AppRoutes.medicineForm, arguments: _medicines[1]);
+    final form = Get.find<MedicineFormController>()..asNeeded.value = true;
+    await form.save();
+    expect(form.error.value, 'Choose the least time between doses.');
+    expect(repo.saved, isEmpty);
+    form.gapHours.value = 4;
+    await form.save();
+    await tester.pumpAndSettle();
+    expect(repo.saved.single.toMap(), containsPair('times', isEmpty));
+    expect(repo.saved.single.minGapMinutes, 240);
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('speaking only saves the dose that is then tapped', (tester) async {
     await _setUp(AppTranslations.english, member: true);
     await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
@@ -471,7 +568,7 @@ void main() {
         await tester.pumpAndSettle();
         _expectNothingCut(tester, 'Speak');
         final voice = Get.find<VoiceInput>() as _FakeVoice;
-        for (final heard in ['Metformin Amlodipine', 'hello']) {
+        for (final heard in ['Metformin Amlodipine', 'Paracetamol', 'hello']) {
           voice.say(heard);
           voice.end(null);
           await tester.pumpAndSettle();
@@ -487,6 +584,8 @@ void main() {
 
         for (final (route, args, name) in [
           (AppRoutes.medicineDetail, 'm1', 'Medicine page'),
+          (AppRoutes.medicineDetail, 'm6', 'As-needed medicine page'),
+          (AppRoutes.medicineForm, _medicines[4], 'Edit as-needed medicine'),
           (AppRoutes.medicineForm, null, 'Add medicine'),
           (AppRoutes.medicineForm, _medicines[0], 'Edit medicine'),
           (AppRoutes.dayDetail, _yesterday, 'Day page'),
