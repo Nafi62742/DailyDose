@@ -12,6 +12,7 @@ import '../../core/utils/time_utils.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/slot_tile.dart';
 import 'today_controller.dart';
+import 'voice_sheet.dart';
 import '../../widgets/feedback.dart';
 
 class TodayView extends GetView<TodayController> {
@@ -22,6 +23,18 @@ class TodayView extends GetView<TodayController> {
     final t = Theme.of(context);
     final s = controller.s;
     return Scaffold(
+      // For the patient, who may find speaking easier than reading and tapping.
+      floatingActionButton: Obx(
+        () => s.isPatient && controller.slots.isNotEmpty
+            ? FloatingActionButton.extended(
+                // The Medicines tab has a button too, on the same page.
+                heroTag: 'voice',
+                onPressed: VoiceSheet.open,
+                icon: const Icon(Icons.mic_rounded),
+                label: Text('voice_button'.tr),
+              )
+            : const SizedBox.shrink(),
+      ),
       body: SafeArea(
         bottom: false,
         child: Obx(() {
@@ -134,7 +147,8 @@ class TodayView extends GetView<TodayController> {
                     ),
                   ),
                 ],
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              // Room to scroll the last item clear of the Speak button.
+              SliverToBoxAdapter(child: SizedBox(height: s.isPatient ? AppScale.size(context, 88) : 24)),
             ],
           );
         }),

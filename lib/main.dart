@@ -17,6 +17,7 @@ import 'core/services/storage_service.dart';
 import 'core/services/text_size_service.dart';
 import 'core/services/theme_service.dart';
 import 'core/utils/app_scale.dart';
+import 'core/voice/voice_input.dart';
 import 'data/repositories/family_repository.dart';
 import 'data/repositories/log_repository.dart';
 import 'data/repositories/meal_repository.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
   Get.put(MedicineRepository(), permanent: true);
   Get.put(MealRepository(), permanent: true);
   Get.put(LogRepository(), permanent: true);
+  Get.put(VoiceInput(), permanent: true);
 
   // The family screens need a signed-in user; without one, start at onboarding.
   final hasFamily = Get.find<StorageService>().familyId != null && Get.find<AuthService>().isSignedIn;

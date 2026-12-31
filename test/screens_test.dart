@@ -11,6 +11,7 @@ import 'package:dailydose/core/services/storage_service.dart';
 import 'package:dailydose/core/services/text_size_service.dart';
 import 'package:dailydose/core/services/theme_service.dart';
 import 'package:dailydose/core/utils/time_utils.dart';
+import 'package:dailydose/core/voice/voice_input.dart';
 import 'package:dailydose/data/models/family_model.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/meal_model.dart';
@@ -24,6 +25,7 @@ import 'package:dailydose/modules/family/family_controller.dart';
 import 'package:dailydose/modules/medicines/medicine_form_controller.dart';
 import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
 import 'package:dailydose/modules/shell/main_shell_controller.dart';
+import 'package:dailydose/modules/today/voice_sheet.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -157,11 +159,52 @@ class _FakeMealRepo extends MealRepository {
 }
 
 class _FakeLogRepo extends LogRepository {
+  /// What was marked: "medicine Napa taken 2026-01-31".
+  final marked = <String>[];
+  @override
+  Future<void> mark({
+    required String fid,
+    required String dateKey,
+    required LogType type,
+    required String refId,
+    required String refName,
+    required int slotMinutes,
+    required LogStatus status,
+    required String byUid,
+    required String byName,
+    String? detail,
+    double stockChange = 0,
+  }) async => marked.add('${type.name} $refName ${status.name} $dateKey');
+
   @override
   Stream<List<LogModel>> watchDay(String fid, String dateKey) =>
       Stream.value(_logs.where((l) => l.dateKey == dateKey).toList());
   @override
   Stream<List<LogModel>> watchSince(String fid, String fromDateKey) => Stream.value(_logs);
+}
+
+/// A microphone that hears whatever the test says.
+class _FakeVoice extends VoiceInput {
+  late ValueChanged<String> say;
+  late ValueChanged<VoiceProblem?> end;
+  String? language;
+  var cancelled = 0;
+  @override
+  Future<void> start({
+    required String language,
+    required ValueChanged<String> onWords,
+    required ValueChanged<double> onLevel,
+    required ValueChanged<VoiceProblem?> onEnd,
+  }) async {
+    this.language = language;
+    say = onWords;
+    end = onEnd;
+  }
+
+  @override
+  Future<void> stop() async => end(null);
+  @override
+  Future<void> cancel() async => cancelled++;
 }
 
 class _FakeAuth extends AuthService {
@@ -218,6 +261,7 @@ Future<void> _setUp(Locale lang, {required bool member}) async {
   Get.put<MedicineRepository>(_FakeMedicineRepo(), permanent: true);
   Get.put<MealRepository>(_FakeMealRepo(), permanent: true);
   Get.put<LogRepository>(_FakeLogRepo(), permanent: true);
+  Get.put<VoiceInput>(_FakeVoice(), permanent: true);
 }
 
 Widget _app(Locale lang, double scale, String initialRoute) => GetMaterialApp(
@@ -363,6 +407,38 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('speaking only saves the dose that is then tapped', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final voice = Get.find<VoiceInput>() as _FakeVoice;
+    final marked = (Get.find<LogRepository>() as _FakeLogRepo).marked;
+
+    await tester.tap(find.text('Speak'));
+    await tester.pumpAndSettle();
+    expect(voice.language, 'en');
+    voice.say('I took Amlodipine');
+    await tester.pump();
+    expect(marked, isEmpty);
+    voice.end(null);
+    await tester.pumpAndSettle();
+    expect(marked, isEmpty);
+    expect(find.text('Save this?'), findsOneWidget);
+    expect(find.text('Skipped it'), findsNothing);
+
+    await tester.tap(find.text('Yes, taken'));
+    await tester.pumpAndSettle();
+    expect(marked, ['medicine Amlodipine taken $_today']);
+    expect(find.text('Yes, taken'), findsNothing);
+    expect(find.textContaining('Saved: Amlodipine'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VoiceSheet), findsNothing);
+    expect(voice.cancelled, 1);
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   const scales = [0.95, 1.08, 1.38, 1.7, 2.0];
   final langs = [AppTranslations.english, AppTranslations.bangla];
 
@@ -389,6 +465,25 @@ void main() {
           await tester.pumpAndSettle();
           _expectNothingCut(tester, '$name tab (scrolled)');
         }
+
+        shell.changeTab(0);
+        unawaited(VoiceSheet.open());
+        await tester.pumpAndSettle();
+        _expectNothingCut(tester, 'Speak');
+        final voice = Get.find<VoiceInput>() as _FakeVoice;
+        for (final heard in ['Metformin Amlodipine', 'hello']) {
+          voice.say(heard);
+          voice.end(null);
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, 'Speak: $heard');
+        }
+        voice.say('');
+        for (final problem in VoiceProblem.values) {
+          voice.end(problem);
+          await tester.pumpAndSettle();
+          _expectNothingCut(tester, 'Speak: ${problem.name}');
+        }
+        await _back(tester);
 
         for (final (route, args, name) in [
           (AppRoutes.medicineDetail, 'm1', 'Medicine page'),

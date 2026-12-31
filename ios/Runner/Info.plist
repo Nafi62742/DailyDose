@@ -31,6 +31,10 @@
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>DailyDose listens when you tap Speak, to mark a medicine or meal.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>DailyDose turns what you say into text, to find the medicine or meal you mean.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>DailyDose uses the camera to scan a family invite QR code.</string>
 		<key>UIApplicationSceneManifest</key>
