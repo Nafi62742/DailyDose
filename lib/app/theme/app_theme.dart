@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'app_palettes.dart';
 
-/// Colours taken from the DailyDose logo (the moon-and-sun mark).
+/// DailyDose's own colours.
 class BrandColors {
   /// The moon and the "Dose" in the wordmark: medicine.
   static const teal = Color(0xFF13998A);
 
-  /// The sun: meals.
+  /// Meals. Not in the logo, whose circle is sky blue: that is too close to
+  /// teal to tell meals from medicines at a glance.
   static const coral = Color(0xFFF97C62);
 
   /// The "Daily" in the wordmark.
