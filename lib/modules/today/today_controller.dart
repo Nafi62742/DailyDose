@@ -77,6 +77,9 @@ class TodayController extends GetxController {
   int get doneCount => slots.where((x) => x.isDone).length;
   int get attentionCount => [...slots, ...lastNight].where((x) => x.needsAttention).length;
 
+  /// The day to give [mark] for a slot of either list: null for today's.
+  String? dayOf(ScheduleSlot slot) => lastNight.contains(slot) ? yesterdayKey : null;
+
   /// The medicine behind [slot] if its pills are counted.
   MedicineModel? _counted(ScheduleSlot slot) =>
       slot.type == LogType.medicine ? s.medicines.firstWhereOrNull((m) => m.id == slot.refId && m.tracksStock) : null;

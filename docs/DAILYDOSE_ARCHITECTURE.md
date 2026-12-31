@@ -40,6 +40,20 @@ Sub-screens reuse their tab's controller (already alive in the shell), so
 only the medicine form and detail have bindings of their own. The medicine
 detail reads the History tab's 14-day logs instead of running its own query.
 
+## Marking by voice
+
+The patient's Today screen has a **Speak** button (`voice_sheet.dart`).
+
+- `VoiceInput` uses the phone's own speech service (`speech_to_text`), in the
+  app's language. There is no AI service, key or cost. The phone may send the
+  sound to Google or Apple; the app keeps none. **The privacy policy and Play's
+  Data safety form must mention the microphone.**
+- `matchVoice` finds the medicine or meal with word lists and similar-sounding
+  names, in English and Bangla (মেটফরমিন finds Metformin). It is pure and
+  unit-tested. New words go in its lists.
+- Nothing is saved until the person taps a dose. Only due, late or missed doses
+  are offered, so saying it twice can't mark the next one.
+
 ## Splash screen
 
 `lib/modules/splash/`, modelled on VaultBook's. It plays on a fresh start only.
