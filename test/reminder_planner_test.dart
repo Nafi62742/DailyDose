@@ -55,6 +55,18 @@ void main() {
     expect(times(l, ReminderKind.repeat).take(2), [DateTime(2027, 1, 1, 0, 5), DateTime(2027, 1, 1, 0, 15)]);
   });
 
+  test('a dose moved to a time that has passed does not repeat today', () {
+    final moved = MedicineModel(
+      id: 'v',
+      name: 'V',
+      dosage: '',
+      times: const [480],
+      timesSince: {480: DateTime(2026, 12, 31, 8, 5)},
+    );
+    final l = plan(DateTime(2026, 12, 31, 8, 6), meds: [moved]);
+    expect(times(l, ReminderKind.repeat).first, DateTime(2027, 1, 1, 8, 10));
+  });
+
   test('courses ring only on their days; repeats can be turned off', () {
     const course = MedicineModel(
       id: 'c',

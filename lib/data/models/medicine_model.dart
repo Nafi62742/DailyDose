@@ -47,6 +47,14 @@ class MedicineModel {
   final bool active;
   final DateTime? createdAt;
 
+  /// When each of [times] was set, by the clock of the phone that set it. A
+  /// time that is not in here is as old as the medicine. See [wasDue].
+  final Map<int, DateTime> timesSince;
+
+  /// When it was last stopped and last resumed.
+  final DateTime? stoppedAt;
+  final DateTime? resumedAt;
+
   /// First and last day of a course (`yyyy-MM-dd`, the patient's days), e.g.
   /// a week of antibiotics. Null means no limit on that side.
   final String? startDate;
@@ -70,6 +78,9 @@ class MedicineModel {
     this.notes,
     this.active = true,
     this.createdAt,
+    this.timesSince = const {},
+    this.stoppedAt,
+    this.resumedAt,
     this.startDate,
     this.endDate,
     this.stock,
@@ -92,6 +103,12 @@ class MedicineModel {
       notes: d['notes'] as String?,
       active: d['active'] as bool? ?? true,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+      timesSince: {
+        for (final e in ((d['timesSince'] as Map?) ?? const {}).entries)
+          if (e.value is Timestamp) int.parse('${e.key}'): (e.value as Timestamp).toDate(),
+      },
+      stoppedAt: (d['stoppedAt'] as Timestamp?)?.toDate(),
+      resumedAt: (d['resumedAt'] as Timestamp?)?.toDate(),
       startDate: d['startDate'] as String?,
       endDate: d['endDate'] as String?,
       stock: (d['stock'] as num?)?.toDouble(),
@@ -103,6 +120,7 @@ class MedicineModel {
     'name': name,
     'dosage': dosage,
     'times': asNeeded ? const <int>[] : ([...times]..sort()),
+    'timesSince': {for (final e in timesSince.entries) '${e.key}': Timestamp.fromDate(e.value)},
     'asNeeded': asNeeded,
     'minGapMinutes': asNeeded ? minGapMinutes : null,
     'foodTiming': foodTiming.value,
@@ -154,6 +172,30 @@ class MedicineModel {
       active &&
       (startDate == null || dateKey.compareTo(startDate!) >= 0) &&
       (endDate == null || dateKey.compareTo(endDate!) <= 0);
+
+  /// Whether the dose of [slot] was really due at the moment [at]: not when
+  /// that time was only set afterwards, or the medicine was stopped just then.
+  bool wasDue(int slot, DateTime at) {
+    if (createdAt?.isAfter(at) ?? false) return false;
+    if (timesSince[slot]?.isAfter(at) ?? false) return false;
+    final stopped = (resumedAt?.isAfter(at) ?? false) && !(stoppedAt?.isAfter(at) ?? false);
+    return !stopped;
+  }
+
+  /// [timesSince] after saving [times] over [old] (null when adding). Times
+  /// that stay keep theirs, so a dose already missed is still noticed.
+  static Map<int, DateTime> timesSinceFor(
+    MedicineModel? old,
+    List<int> times, {
+    required DateTime now,
+    required String today,
+  }) {
+    final running = old != null && old.runsOn(today);
+    return {
+      for (final t in times)
+        if (!running || !old.times.contains(t)) t: now else t: ?old.timesSince[t],
+    };
+  }
 
   /// The course ended before [today].
   bool isFinished(String today) => endDate != null && today.compareTo(endDate!) > 0;

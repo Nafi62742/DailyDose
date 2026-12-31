@@ -397,13 +397,17 @@ void main() {
     await form.save();
     await tester.pumpAndSettle();
     expect(repo.stockWrites, [false]);
+    expect(repo.saved.last.timesSince, isEmpty);
 
     await _open(tester, AppRoutes.medicineForm, arguments: _medicines[0]);
     form = Get.find<MedicineFormController>();
     form.stockCtrl.text = '30';
+    // Only a new time counts from now; the others were due all along.
+    form.times.add(13 * 60 + 5);
     await form.save();
     await tester.pumpAndSettle();
     expect(repo.stockWrites, [false, true]);
+    expect(repo.saved.last.timesSince.keys, [13 * 60 + 5]);
 
     await Get.deleteAll(force: true);
     await tester.pump(const Duration(seconds: 1));
