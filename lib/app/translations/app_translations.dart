@@ -30,6 +30,7 @@ class AppTranslations extends Translations {
     'today': 'Today',
     'yesterday': 'Yesterday',
     'err_generic': 'Something went wrong: @error',
+    'splash_tagline': 'Family meal & medicine tracker',
     'err_offline': 'No internet connection. Connect and try again.',
 
     // ---- Tabs ----
@@ -299,6 +300,7 @@ class AppTranslations extends Translations {
     'today': 'আজ',
     'yesterday': 'গতকাল',
     'err_generic': 'কিছু একটা সমস্যা হয়েছে: @error',
+    'splash_tagline': 'পরিবারের খাবার ও ওষুধের খেয়াল',
     'err_offline': 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।',
 
     // ---- Tabs ----

@@ -40,6 +40,22 @@ Sub-screens reuse their tab's controller (already alive in the shell), so
 only the medicine form and detail have bindings of their own. The medicine
 detail reads the History tab's 14-day logs instead of running its own query.
 
+## Splash screen
+
+`lib/modules/splash/`, modelled on VaultBook's. It plays on a fresh start only.
+
+- **Launch screen:** the phone's own first picture, made by
+  `flutter_native_splash` from `pubspec.yaml`: a round logo on one teal. The
+  first Flutter frame looks the same, so nothing jumps.
+- **`SplashScreen`** animates the logo and rolls the teal up into a header (1.6 s).
+- **`SplashHost`** wraps the app in `GetMaterialApp.builder`. It builds the app
+  behind the still splash, waits up to 0.5 s more for Today's data, then slides
+  Today up like a card. Onboarding fades in instead. With the phone's "reduce
+  motion" setting, a still splash shows briefly and fades.
+- **Colours are fixed**, because the launch screen can't follow the palette. To
+  change the teal, edit `SplashColors.launch` and `pubspec.yaml`, then run
+  `dart run flutter_native_splash:create`.
+
 ## Localization (English + Bangla)
 
 - GetX translations: every string is a key in
