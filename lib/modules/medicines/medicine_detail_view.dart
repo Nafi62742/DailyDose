@@ -92,10 +92,20 @@ class MedicineDetailView extends GetView<MedicineDetailController> {
             SectionHeader(
               'md_schedule'.tr,
               icon: Icons.schedule_rounded,
-              trailing: m.times.length == 1 ? 'med_once_a_day'.tr : L10n.tr('med_times_a_day', {'n': m.times.length}),
+              trailing: m.asNeeded
+                  ? null
+                  : m.times.length == 1
+                  ? 'med_once_a_day'.tr
+                  : L10n.tr('med_times_a_day', {'n': m.times.length}),
             ),
             TileGroup(
               children: [
+                if (m.asNeeded)
+                  ListTile(
+                    leading: AppScale.lead(context, const TileIcon(Icons.healing_rounded)),
+                    title: Text('need_title'.tr),
+                    subtitle: Text(m.gapLabel == null ? 'need_no_gap'.tr : 'need_apart'.trParams({'gap': m.gapLabel!})),
+                  ),
                 for (final time in m.times)
                   ListTile(
                     leading: AppScale.lead(context, const TileIcon(Icons.alarm_rounded)),

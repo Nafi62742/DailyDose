@@ -237,6 +237,12 @@ the write and sends it later.
   `MedicineModel.runsOn` decides whether doses are due on a day; finished
   courses move to Stopped. Open-ended medicines use one repeating alarm per
   time; courses get one alarm per day for the next 21 days, rebuilt daily.
+- **"As needed" medicines** (`asNeeded`, `minGapMinutes`) have no times, so no
+  reminders and nothing to miss. Each dose is an entry with `takenAt`, the
+  moment on the phone's clock; the gap is counted from it
+  (`AsNeededState`), as `at` can be hours late after being offline. Too soon
+  gives a warning but can still be recorded, so the list shows what was really
+  taken. These doses don't count towards the taken percentage.
 - **Pill counts.** Optional `stock` and `perDose`. Marking taken / undoing
   changes `stock` with `FieldValue.increment` in the same batch as the
   entry (batches queue offline; transactions don't). "Running low" is about

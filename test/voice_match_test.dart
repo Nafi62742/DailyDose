@@ -1,6 +1,7 @@
 import 'package:dailydose/core/utils/schedule_builder.dart';
 import 'package:dailydose/core/voice/voice_match.dart';
 import 'package:dailydose/data/models/log_model.dart';
+import 'package:dailydose/data/models/medicine_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ScheduleSlot _slot(String title, int hour, SlotState state, {LogType type = LogType.medicine}) =>
@@ -98,5 +99,14 @@ void main() {
     for (final heard in ['', 'hello how are you', 'আজকে আবহাওয়া কেমন', '…']) {
       expect(matchVoice(heard, _day).understood, isFalse, reason: heard);
     }
+  });
+
+  test('an as-needed medicine is offered only by name, never the whole list with it', () {
+    const needed = [MedicineModel(id: 'a', name: 'Ace Plus', dosage: '', times: [], asNeeded: true)];
+    final named = matchVoice('I took Ace Plus', _day, asNeeded: needed);
+    expect(named.asNeeded, needed);
+    expect(named.slots, isEmpty);
+    expect(matchVoice('I took my medicine', _day, asNeeded: needed).asNeeded, isEmpty);
+    expect(matchVoice('I did not take Ace Plus', _day, asNeeded: needed).asNeeded, isEmpty);
   });
 }

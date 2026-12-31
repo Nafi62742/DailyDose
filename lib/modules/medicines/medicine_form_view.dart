@@ -34,35 +34,22 @@ class MedicineFormView extends GetView<MedicineFormController> {
           const SizedBox(height: 24),
           Text('med_when'.tr, style: t.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final e in MedicineFormController.presets.entries)
-                ActionChip(label: WrapText(e.key.tr), onPressed: () => controller.applyPreset(e.value)),
-            ],
-          ),
-          const SizedBox(height: 12),
           Obx(
             () => Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final m in controller.times)
-                  InputChip(
-                    avatar: const Icon(Icons.schedule),
-                    label: WrapText(TimeUtils.format(m)),
-                    onPressed: () => controller.editTime(context, m),
-                    onDeleted: () => controller.removeTime(m),
+                for (final (needed, label) in [(false, 'med_every_day'), (true, 'med_as_needed')])
+                  ChoiceChip(
+                    label: WrapText(label.tr),
+                    selected: controller.asNeeded.value == needed,
+                    onSelected: (_) => controller.asNeeded.value = needed,
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.add),
-                  label: WrapText('med_add_time'.tr),
-                  onPressed: () => controller.addTime(context),
-                ),
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Obx(() => controller.asNeeded.value ? _gap(context) : _times(context)),
           const SizedBox(height: 24),
           Text('med_food'.tr, style: t.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -169,4 +156,65 @@ class MedicineFormView extends GetView<MedicineFormController> {
       ),
     );
   }
+
+  /// Quick presets and the daily times.
+  Widget _times(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final e in MedicineFormController.presets.entries)
+            ActionChip(label: WrapText(e.key.tr), onPressed: () => controller.applyPreset(e.value)),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Obx(
+        () => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in controller.times)
+              InputChip(
+                avatar: const Icon(Icons.schedule),
+                label: WrapText(TimeUtils.format(m)),
+                onPressed: () => controller.editTime(context, m),
+                onDeleted: () => controller.removeTime(m),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.add),
+              label: WrapText('med_add_time'.tr),
+              onPressed: () => controller.addTime(context),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// The least time between two doses of an "as needed" medicine.
+  Widget _gap(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      InfoNote('med_gap_note'.tr),
+      const SizedBox(height: 16),
+      Text('med_gap'.tr, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Obx(
+        () => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final h in [...MedicineFormController.gapChoices, 0])
+              ChoiceChip(
+                label: WrapText(h == 0 ? 'need_no_gap'.tr : L10n.tr('need_hours', {'n': h})),
+                selected: controller.gapHours.value == h,
+                onSelected: (_) => controller.gapHours.value = h,
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
 }

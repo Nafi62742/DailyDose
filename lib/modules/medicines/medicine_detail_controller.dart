@@ -30,7 +30,7 @@ class MedicineDetailController extends GetxController {
   List<LogModel> get todayLogs => logs.where((l) => l.dateKey == medicines.s.todayKey).toList();
 
   double? get adherence {
-    final l = logs;
+    final l = logs.where((x) => !x.asNeeded).toList();
     if (l.isEmpty) return null;
     return l.where((x) => x.status == LogStatus.taken).length / l.length;
   }

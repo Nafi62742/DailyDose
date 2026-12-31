@@ -161,8 +161,8 @@ List<ScheduleSlot> lastNightSlots({
     graceMinutes: graceMinutes,
     day: key,
   ).where((s) {
-    if (s.minutes < 18 * 60) return false;
     final log = s.log;
+    if (s.minutes < 18 * 60 || (log?.asNeeded ?? false)) return false;
     // No time yet: marked a moment ago, not confirmed by the server.
     if (s.isDone) return log?.at == null || !log!.at!.isBefore(midnight);
     if (log != null) return true;
