@@ -26,10 +26,10 @@ Until you do this, APKs are signed with a temporary "debug" key. They install an
 work, but the Play Store refuses them.
 
 1. Make a folder for the key **outside the project**, for example
-   `C:\Users\Racer\keys`, and create the key there (Java is already installed):
+   `C:\Users\YourName\keys`, and create the key there (Java is already installed):
 
    ```powershell
-   keytool -genkeypair -v -keystore C:\Users\Racer\keys\dailydose-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias dailydose
+   keytool -genkeypair -v -keystore C:\Users\YourName\keys\dailydose-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias dailydose
    ```
 
    It asks for a password (twice) and your name/city; any values are fine.

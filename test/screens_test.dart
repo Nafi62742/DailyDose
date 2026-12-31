@@ -55,7 +55,7 @@ const _medicines = [
     dosage: '500 mg, 1 tablet',
     times: [8 * 60, 14 * 60, 21 * 60],
     foodTiming: FoodTiming.after,
-    prescribedBy: 'Dr. Abdur Rahman Chowdhury, Square Hospital Dhaka',
+    prescribedBy: 'Dr. Example Longname Physician, Example City Hospital',
     notes: 'Take with a full glass of water. Do not crush or chew the tablet.',
     // Low: 4 left at 3 a day shows the Today warning and red labels.
     stock: 4,
@@ -98,7 +98,7 @@ LogModel _log(String day, LogType type, String ref, String name, int slot, LogSt
   status: status,
   at: DateTime.now(),
   byUid: 'other',
-  byName: 'Nasreen Akhter Chowdhury',
+  byName: 'Patient Longname Example',
 );
 
 final _logs = [
@@ -114,13 +114,13 @@ final _logs = [
 class _FakeFamilyRepo extends FamilyRepository {
   @override
   Stream<FamilyModel> watchFamily(String fid) => Stream.value(
-    const FamilyModel(id: _fid, name: 'Family', patientName: 'Nasreen Akhter Chowdhury', joinCode: 'K7MQ2P'),
+    const FamilyModel(id: _fid, name: 'Family', patientName: 'Patient Longname Example', joinCode: 'K7MQ2P'),
   );
   @override
   Stream<List<MemberModel>> watchMembers(String fid) => Stream.value(const [
-    MemberModel(uid: _uid, name: 'Nasreen Akhter Chowdhury', role: MemberRole.patient),
-    MemberModel(uid: 'son', name: 'Mohammad Nafiul Ahmed', role: MemberRole.caregiver),
-    MemberModel(uid: 'dau', name: 'Farzana', role: MemberRole.caregiver, notify: false),
+    MemberModel(uid: _uid, name: 'Patient Longname Example', role: MemberRole.patient),
+    MemberModel(uid: 'son', name: 'Caregiver Test Person', role: MemberRole.caregiver),
+    MemberModel(uid: 'dau', name: 'Relative', role: MemberRole.caregiver, notify: false),
   ]);
   @override
   Future<void> updatePatientClock(String fid) async {}
@@ -179,7 +179,7 @@ Future<void> _setUp(Locale lang, {required bool member}) async {
   Get.testMode = true;
   SharedPreferences.setMockInitialValues({
     if (member) 'family_id': _fid,
-    'member_name': 'Nasreen Akhter Chowdhury',
+    'member_name': 'Patient Longname Example',
     'member_role': 'patient',
     'language': lang.languageCode,
   });
