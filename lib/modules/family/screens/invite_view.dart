@@ -78,6 +78,14 @@ class InviteView extends GetView<FamilyController> {
                       icon: const Icon(Icons.copy_rounded),
                       label: Text('copy'.tr),
                     ),
+                    if (joinCode.isNotEmpty && controller.canDeleteFamily) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: controller.changingCode.value ? null : controller.newCode,
+                        style: TextButton.styleFrom(foregroundColor: t.colorScheme.onPrimaryContainer),
+                        child: WrapText('fam_new_code'.tr, textAlign: TextAlign.center),
+                      ),
+                    ],
                   ],
                 ),
               ),

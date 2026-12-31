@@ -22,6 +22,7 @@ import 'package:dailydose/data/repositories/log_repository.dart';
 import 'package:dailydose/data/repositories/meal_repository.dart';
 import 'package:dailydose/data/repositories/medicine_repository.dart';
 import 'package:dailydose/modules/family/family_controller.dart';
+import 'package:dailydose/modules/medicines/medicine_detail_controller.dart';
 import 'package:dailydose/modules/medicines/medicine_form_controller.dart';
 import 'package:dailydose/modules/onboarding/onboarding_controller.dart';
 import 'package:dailydose/modules/shell/main_shell_controller.dart';
@@ -145,12 +146,29 @@ class _FakeFamilyRepo extends FamilyRepository {
   Stream<FamilyModel> watchFamily(String fid) => Stream.value(
     const FamilyModel(id: _fid, name: 'Family', patientName: 'Patient Longname Example', joinCode: 'K7MQ2P'),
   );
-  @override
-  Stream<List<MemberModel>> watchMembers(String fid) => Stream.value(const [
+  final members = StreamController<List<MemberModel>>();
+  static const everyone = [
     MemberModel(uid: _uid, name: 'Patient Longname Example', role: MemberRole.patient),
     MemberModel(uid: 'son', name: 'Caregiver Test Person', role: MemberRole.caregiver),
     MemberModel(uid: 'dau', name: 'Relative', role: MemberRole.caregiver, notify: false),
-  ]);
+  ];
+  @override
+  Stream<List<MemberModel>> watchMembers(String fid) => (members..add(everyone)).stream;
+
+  /// Who was removed with each new code; null when only the code changed.
+  final codeChanges = <String?>[];
+  Object? changeError;
+  @override
+  Future<void> changeCode(String fid, String oldCode, {String? removeUid}) async {
+    if (changeError != null) throw changeError!;
+    expect(oldCode, 'K7MQ2P');
+    codeChanges.add(removeUid);
+  }
+
+  /// What the server says about this phone's membership.
+  var out = false;
+  @override
+  Future<bool> isOut(String fid, String uid, String? joinCode) async => out;
   @override
   Future<void> updatePatientClock(String fid) async {}
   @override
@@ -179,9 +197,19 @@ class _FakeMedicineRepo extends MedicineRepository {
   Future<void> update(String fid, MedicineModel m, {required bool stockChanged}) async {
     stockWrites.add(stockChanged);
     saved.add(m);
+    if (offline) await Completer<void>().future;
   }
 
   final saved = <MedicineModel>[];
+
+  /// Offline, Firestore keeps a write but its future doesn't complete.
+  var offline = false;
+  final deleted = <String>[];
+  @override
+  Future<void> delete(String fid, String id) async {
+    deleted.add(id);
+    if (offline) await Completer<void>().future;
+  }
 }
 
 class _FakeMealRepo extends MealRepository {
@@ -377,6 +405,91 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.stockWrites, [false, true]);
 
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('saving and deleting a medicine offline still closes the page', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = (Get.find<MedicineRepository>() as _FakeMedicineRepo)..offline = true;
+
+    await _open(tester, AppRoutes.medicineForm, arguments: _medicines[0]);
+    final form = Get.find<MedicineFormController>();
+    unawaited(form.save());
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(repo.saved, hasLength(1));
+    expect(Get.currentRoute, AppRoutes.main);
+
+    await _open(tester, AppRoutes.medicineDetail, arguments: 'm1');
+    unawaited(Get.find<MedicineDetailController>().delete());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['m1']);
+    expect(Get.currentRoute, AppRoutes.main);
+
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('removing a member asks first and changes the code', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = Get.find<FamilyRepository>() as _FakeFamilyRepo;
+    final remove = find.byIcon(Icons.person_remove_outlined);
+
+    await _open(tester, AppRoutes.members);
+    // Not on your own row.
+    expect(remove, findsNWidgets(2));
+    await tester.tap(remove.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(repo.codeChanges, isEmpty);
+
+    repo.changeError = FirebaseException(plugin: 'firestore', code: 'unavailable');
+    await tester.tap(remove.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('No internet connection. Connect and try again.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    repo.changeError = null;
+    await tester.tap(remove.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.codeChanges, ['son']);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await Get.deleteAll(force: true);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a removed phone goes back to the start, but only if the server agrees', (tester) async {
+    await _setUp(AppTranslations.english, member: true);
+    await tester.pumpWidget(_app(AppTranslations.english, 1, AppRoutes.main));
+    await tester.pumpAndSettle();
+    final repo = Get.find<FamilyRepository>() as _FakeFamilyRepo;
+    final storage = Get.find<StorageService>();
+
+    repo.members.add(_FakeFamilyRepo.everyone.sublist(1));
+    await tester.pumpAndSettle();
+    expect(storage.familyId, _fid);
+
+    repo.out = true;
+    repo.members.add(_FakeFamilyRepo.everyone.sublist(2));
+    await tester.pumpAndSettle();
+    expect(storage.familyId, isNull);
+    expect(Get.currentRoute, AppRoutes.onboarding);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await Get.deleteAll(force: true);
     await tester.pump(const Duration(seconds: 1));
   });

@@ -110,9 +110,9 @@ Future<void> runBackgroundCheck() async {
     );
   } on FirebaseException catch (e) {
     if (e.code != 'permission-denied') rethrow;
-    // Refused: if the family was deleted, its reminders must stop here too.
-    final code = prefs.getString(StorageKeys.joinCode);
-    if (code == null || !await FamilyRepository().isDeleted(familyId, code)) return;
+    // Refused: if this phone was removed or the family deleted, its
+    // reminders must stop here too.
+    if (!await FamilyRepository().isOut(familyId, user.uid, prefs.getString(StorageKeys.joinCode))) return;
     await notifications.cancelAll();
     await StorageService.clearMembershipIn(prefs);
     await BackgroundAlerts.stop();

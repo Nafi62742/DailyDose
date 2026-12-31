@@ -76,9 +76,13 @@ class SessionController extends GetxController {
   void onInit() {
     super.onInit();
     myName.value = storage.memberName ?? '';
-    // When the family is deleted on another phone, every stream is refused.
-    family.bindStream(familyRepo.watchFamily(familyId).handleError((_) => _checkDeleted()));
+    // When this phone is removed or the family deleted, every stream is refused.
+    family.bindStream(familyRepo.watchFamily(familyId).handleError((_) => _checkOut()));
     members.bindStream(familyRepo.watchMembers(familyId).handleError(_ignore));
+    // Removed while the app is open: known before the server refuses anything.
+    ever(members, (List<MemberModel> list) {
+      if (list.isNotEmpty && me == null) _checkOut();
+    });
     medicines.bindStream(medicineRepo.watchAll(familyId).handleError(_ignore));
     meals.bindStream(mealRepo.watchAll(familyId).handleError(_ignore));
     ever(family, (f) {
@@ -144,11 +148,11 @@ class SessionController extends GetxController {
 
   static void _ignore(Object _) {}
 
-  Future<void> _checkDeleted() async {
-    final code = family.value?.joinCode ?? storage.joinCode;
-    if (closing || code == null || code.isEmpty) return;
+  Future<void> _checkOut() async {
+    if (closing) return;
     try {
-      if (await familyRepo.isDeleted(familyId, code) && !closing) await forgetFamily(message: 'fam_deleted'.tr);
+      final out = await familyRepo.isOut(familyId, uid, family.value?.joinCode ?? storage.joinCode);
+      if (out && !closing) await forgetFamily(message: 'fam_out'.tr);
     } catch (_) {
       // Offline: checked again next time the app opens.
     }

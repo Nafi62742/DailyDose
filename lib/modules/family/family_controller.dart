@@ -149,11 +149,52 @@ class FamilyController extends GetxController {
       confirmLabel: 'fam_leave_btn'.tr,
     );
     if (!ok) return;
-    await s.familyRepo.leaveFamily(s.familyId, s.uid);
+    s.closing = true;
+    try {
+      await savedOrQueued(s.familyRepo.leaveFamily(s.familyId, s.uid));
+    } catch (_) {
+      s.closing = false;
+      rethrow;
+    }
     await s.forgetFamily();
   }
 
-  /// Only the patient, or whoever set the family up (see firestore.rules).
+  /// Removes another phone, for when it is lost or shouldn't see this any more.
+  Future<void> removeMember(MemberModel m) async {
+    final ok = await confirmDialog(
+      title: 'fam_remove_title'.trParams({'name': m.name}),
+      body: (m.role == MemberRole.patient ? 'fam_remove_body_patient' : 'fam_remove_body').tr,
+      confirmLabel: 'fam_remove_btn'.tr,
+    );
+    if (ok) await _changeCode(removeUid: m.uid, done: 'fam_removed'.trParams({'name': m.name}));
+  }
+
+  Future<void> newCode() async {
+    final ok = await confirmDialog(
+      title: 'fam_new_code_title'.tr,
+      body: 'fam_new_code_body'.tr,
+      confirmLabel: 'fam_new_code_btn'.tr,
+    );
+    if (ok) await _changeCode(done: 'fam_new_code_done'.tr);
+  }
+
+  final changingCode = false.obs;
+  Future<void> _changeCode({String? removeUid, required String done}) async {
+    if (changingCode.value) return;
+    changingCode.value = true;
+    var message = done;
+    try {
+      await s.familyRepo.changeCode(s.familyId, s.family.value?.joinCode ?? '', removeUid: removeUid);
+    } catch (e) {
+      message = isOfflineError(e) ? 'err_offline'.tr : 'err_generic'.trParams({'error': '$e'});
+    } finally {
+      changingCode.value = false;
+    }
+    Get.snackbar('app_name'.tr, message, snackPosition: SnackPosition.BOTTOM, margin: const EdgeInsets.all(16));
+  }
+
+  /// Also for removing members and changing the code. Only the patient, or
+  /// whoever set the family up (see firestore.rules).
   bool get canDeleteFamily => s.me?.role == MemberRole.patient || s.family.value?.createdBy == s.uid;
 
   /// Deletes everything, for everyone. Typing the family code first keeps it

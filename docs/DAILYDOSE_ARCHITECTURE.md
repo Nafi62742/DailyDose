@@ -256,8 +256,8 @@ the write and sends it later.
   on the days they were logged.
 - **Anonymous auth + join codes.** No passwords for an elderly user. Codes
   use an alphabet without look-alikes so they're easy to read over a call.
-  Security rules allow a phone to create its own member doc in a family it
-  knows the id of; ids are only discoverable via the code.
+  Security rules allow a phone to create its own member doc only with the
+  family's current code in it (`code`).
 - **Missed-check lookback (6 hours).** Phones only flag slots whose deadline
   passed in the last 6 hours (long enough for a delayed background check to
   catch up), and skip doses of a medicine added after that dose's time — so
@@ -275,6 +275,16 @@ the write and sends it later.
   Other phones find the join code gone, cancel their reminders and go back to
   the start. `firestore.rules` (`canDelete`) enforces who may do this, so the
   rules must be deployed with the app.
+- **Removing a member / new code.** For the patient or whoever created the
+  family (`canDelete` in the rules). Removing someone also changes the code,
+  in the same batch (`FamilyRepository.changeCode`), as they know the old one.
+  A phone that finds it is no longer a member (`isOut`, asked of the server)
+  cancels its reminders and goes back to the start. This also covers a
+  restored phone, whose new anonymous account isn't a member; Android backup
+  is off for the same reason.
+- **Saving offline.** Firestore keeps a write and sends it later, but its
+  future only completes then. Screens that close after saving wait at most 3
+  seconds (`savedOrQueued`).
 - **Opens offline.** If sign-in fails at startup, the app still opens;
   creating or joining a family signs in first, or says there's no internet.
 
