@@ -138,7 +138,12 @@ class FamilyController extends GetxController {
     if (result == 'delete' && meal != null) {
       await s.mealRepo.delete(s.familyId, meal.id);
     } else if (result == 'save' && name.isNotEmpty) {
-      await s.mealRepo.save(s.familyId, MealModel(id: meal?.id ?? '', name: name, timeMinutes: minutes));
+      final now = DateTime.now();
+      await s.mealRepo.save(
+        s.familyId,
+        meal?.edited(name: name, timeMinutes: minutes, now: now) ??
+            MealModel(id: '', name: name, timeMinutes: minutes, since: now),
+      );
     }
   }
 

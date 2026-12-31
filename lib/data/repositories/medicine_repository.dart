@@ -20,8 +20,11 @@ class MedicineRepository with FirestorePaths {
     return familyCol(fid, Col.medicines).doc(m.id).update(data);
   }
 
-  Future<void> setActive(String fid, String id, bool active) =>
-      familyCol(fid, Col.medicines).doc(id).update({'active': active});
+  /// The phone's clock, not the server's: offline, the change is sent later.
+  Future<void> setActive(String fid, String id, bool active) => familyCol(
+    fid,
+    Col.medicines,
+  ).doc(id).update({'active': active, active ? 'resumedAt' : 'stoppedAt': Timestamp.now()});
 
   /// Adds pills after buying more (or sets the count when [set] is true).
   Future<void> refill(String fid, String id, double amount, {bool set = false}) =>

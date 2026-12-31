@@ -260,8 +260,9 @@ the write and sends it later.
   family's current code in it (`code`).
 - **Missed-check lookback (6 hours).** Phones only flag slots whose deadline
   passed in the last 6 hours (long enough for a delayed background check to
-  catch up), and skip doses of a medicine added after that dose's time — so
-  adding a medicine mid-day doesn't produce a burst of stale alerts. Early in
+  catch up), and skip doses and meals whose time was only set, or resumed, after
+  it had passed (`wasDue`) — so changing the schedule mid-day doesn't produce
+  false alerts. A dose that stayed as it was is still flagged. Early in
   the day they check yesterday too, because a late-night dose's grace period
   ends after midnight (`AlertPlanner.daysToCheck`).
 - **Last night's doses.** After midnight, Today shows yesterday's late unmarked

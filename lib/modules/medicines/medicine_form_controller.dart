@@ -171,6 +171,9 @@ class MedicineFormController extends GetxController {
       name: name,
       dosage: dosageCtrl.text.trim(),
       times: asNeeded.value ? const [] : [...times],
+      timesSince: asNeeded.value
+          ? const {}
+          : MedicineModel.timesSinceFor(editing, times, now: DateTime.now(), today: _today),
       asNeeded: asNeeded.value,
       minGapMinutes: asNeeded.value && gapHours.value! > 0 ? gapHours.value! * 60 : null,
       foodTiming: foodTiming.value,

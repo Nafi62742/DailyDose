@@ -103,6 +103,122 @@ void main() {
     });
   });
 
+  // 3 PM, with a dose or meal at 1 or 2 PM that was not due when it was set.
+  group('schedule changes', () {
+    final threePm = instant(15 * 60);
+    List<int> flagged({List<MedicineModel> meds = const [], List<MealModel> meals = const [], int now = 17 * 60}) =>
+        AlertPlanner.findMissed(
+          medicines: meds,
+          meals: meals,
+          logs: const [],
+          dateKey: day,
+          nowMinutes: now,
+          grace: const Grace(),
+          slotInstant: instant,
+        ).map((s) => s.slotMinutes).toList();
+
+    MedicineModel med(List<int> times, {MedicineModel? old, DateTime? stoppedAt, DateTime? resumedAt}) => MedicineModel(
+      id: 'm',
+      name: 'M',
+      dosage: '',
+      times: times,
+      createdAt: DateTime(2026, 12, 1),
+      timesSince: old == null ? const {} : MedicineModel.timesSinceFor(old, times, now: threePm, today: day),
+      stoppedAt: stoppedAt,
+      resumedAt: resumedAt,
+    );
+
+    test('a meal added or moved after its time is not missed that day', () {
+      const lunch = MealModel(id: 'l', name: 'Lunch', timeMinutes: 13 * 60);
+      expect(flagged(meals: const [lunch]), [13 * 60]);
+      expect(
+        flagged(
+          meals: [MealModel(id: 'n', name: 'New', timeMinutes: 13 * 60, since: threePm)],
+        ),
+        isEmpty,
+      );
+      final moved = const MealModel(
+        id: 'l',
+        name: 'Lunch',
+        timeMinutes: 18 * 60,
+      ).edited(name: 'Lunch', timeMinutes: 13 * 60, now: threePm);
+      expect(flagged(meals: [moved]), isEmpty);
+      // Only a new name: it was due all along.
+      final renamed = lunch.edited(name: 'Big lunch', timeMinutes: 13 * 60, now: threePm);
+      expect(flagged(meals: [renamed]), [13 * 60]);
+    });
+
+    test('a moved dose is not missed, but the ones that stayed are', () {
+      final old = med([12 * 60, 20 * 60]);
+      expect(
+        flagged(
+          meds: [
+            med([12 * 60, 14 * 60], old: old),
+          ],
+        ),
+        [12 * 60],
+      );
+      // Moved to later today: due as usual.
+      expect(
+        flagged(
+          meds: [
+            med([12 * 60, 16 * 60], old: old),
+          ],
+        ),
+        [12 * 60, 16 * 60],
+      );
+    });
+
+    test('saving again keeps when a time was set', () {
+      final once = med([14 * 60], old: med([20 * 60]));
+      final again = MedicineModel.timesSinceFor(once, [14 * 60], now: instant(16 * 60), today: day);
+      expect(again, {14 * 60: threePm});
+    });
+
+    test('a course that starts again today is not missed for earlier today', () {
+      const ended = MedicineModel(id: 'm', name: 'M', dosage: '', times: [840], endDate: '2026-12-18');
+      expect(
+        flagged(
+          meds: [
+            med([840], old: ended),
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('doses that passed while stopped are not missed, one from before is', () {
+      expect(
+        flagged(
+          meds: [
+            med([840], stoppedAt: instant(600), resumedAt: threePm),
+          ],
+        ),
+        isEmpty,
+      );
+      // Stopped by accident a minute after the dose.
+      expect(
+        flagged(
+          meds: [
+            med([840], stoppedAt: instant(841), resumedAt: instant(842)),
+          ],
+        ),
+        [840],
+      );
+      // Stopped before the app kept track of when.
+      expect(
+        flagged(
+          meds: [
+            med([840], resumedAt: threePm),
+          ],
+        ),
+        isEmpty,
+      );
+      // The next day it counts again.
+      expect(med([840], resumedAt: threePm).wasDue(840, instant(840 + 24 * 60)), isTrue);
+    });
+  });
+
   group('late-night doses', () {
     final night = MedicineModel(id: 'n', name: 'Night', dosage: '', times: const [23 * 60 + 45]);
 

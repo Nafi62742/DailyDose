@@ -86,8 +86,11 @@ entry. Rules in `AlertPlanner`:
   after midnight. So early in the day phones check yesterday as well as today
   (`daysToCheck`), and the entry is saved on the day the dose was due.
 - **Lookback:** deadlines more than 6 hours old are left alone.
-- **New medicines and families:** doses from before the medicine was added, or
-  before the family was set up, are not flagged.
+- **Schedule changes:** a dose or meal is not flagged if its time was set after
+  it had passed (added, moved or a course restarted), or if the medicine was
+  stopped at that moment (`wasDue` on the models). This is kept per dose time
+  (`timesSince`), so changing one dose doesn't hide another that was missed.
+- **New families:** nothing from before the family was set up is flagged.
 - **One entry:** a transaction writes it only if the slot is still empty, so
   several phones noticing at once don't duplicate it.
 

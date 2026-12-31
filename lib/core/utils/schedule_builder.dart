@@ -139,7 +139,8 @@ List<ScheduleSlot> buildSchedule({
 /// since midnight, so a wrong tap can be undone.
 ///
 /// [now] is the family's clock and [midnight] the real moment its day began.
-/// Things added after their own time ([since] for the family) weren't due.
+/// Things added or moved after their own time ([since] for the family)
+/// weren't due.
 List<ScheduleSlot> lastNightSlots({
   required List<MedicineModel> medicines,
   required List<MealModel> meals,
@@ -153,7 +154,9 @@ List<ScheduleSlot> lastNightSlots({
   if (days.length < 2) return const [];
   final (day, nowMinutes) = days.first;
   final key = TimeUtils.dateKey(day);
-  final added = {for (final m in medicines) m.id: m.createdAt};
+  bool wasDue(ScheduleSlot s, DateTime at) => s.type == LogType.meal
+      ? meals.any((m) => m.id == s.refId && m.wasDue(at))
+      : medicines.any((m) => m.id == s.refId && m.wasDue(s.minutes, at));
   return buildSchedule(
     medicines: medicines,
     meals: meals,
@@ -168,7 +171,7 @@ List<ScheduleSlot> lastNightSlots({
     if (s.isDone) return log?.at == null || !log!.at!.isBefore(midnight);
     if (log != null) return true;
     final due = midnight.subtract(Duration(minutes: 24 * 60 - s.minutes));
-    return ![?added[s.refId], ?since].any((t) => t.isAfter(due));
+    return wasDue(s, due) && !(since?.isAfter(due) ?? false);
   }).toList();
 }
 

@@ -9,8 +9,9 @@ import '../../core/constants/app_constants.dart';
 /// families/{fid}                    { name, patientName, joinCode, utcOffsetMinutes, timeZone,
 ///                                     medicineGraceMinutes, mealGraceMinutes, createdBy }
 ///   members/{uid}                   { name, role, notify, lang, fcmToken }
-///   medicines/{id}                  { name, dosage, times[], foodTiming, prescribedBy, notes, active }
-///   meals/{id}                      { name, timeMinutes }
+///   medicines/{id}                  { name, dosage, times[], timesSince{}, foodTiming, prescribedBy, notes, active,
+///                                     stoppedAt, resumedAt }
+///   meals/{id}                      { name, timeMinutes, since }
 ///   logs/{date_type_ref_slot}       { dateKey, type, refId, refName, slotMinutes, status, at, byUid, byName }
 /// ```
 mixin FirestorePaths {

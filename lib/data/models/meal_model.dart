@@ -5,7 +5,11 @@ class MealModel {
   final String name;
   final int timeMinutes;
 
-  const MealModel({required this.id, required this.name, required this.timeMinutes});
+  /// When [timeMinutes] was set, by the clock of the phone that set it; null
+  /// for the meals a family starts with.
+  final DateTime? since;
+
+  const MealModel({required this.id, required this.name, required this.timeMinutes, this.since});
 
   factory MealModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -13,10 +17,22 @@ class MealModel {
       id: doc.id,
       name: d['name'] as String? ?? 'Meal',
       timeMinutes: (d['timeMinutes'] as num?)?.toInt() ?? 0,
+      since: (d['since'] as Timestamp?)?.toDate(),
     );
   }
 
-  Map<String, dynamic> toMap() => {'name': name, 'timeMinutes': timeMinutes};
+  Map<String, dynamic> toMap() => {
+    'name': name,
+    'timeMinutes': timeMinutes,
+    'since': since == null ? null : Timestamp.fromDate(since!),
+  };
+
+  /// This meal with a new name or time; only a new time changes [since].
+  MealModel edited({required String name, required int timeMinutes, required DateTime now}) =>
+      MealModel(id: id, name: name, timeMinutes: timeMinutes, since: timeMinutes == this.timeMinutes ? since : now);
+
+  /// Whether the meal was really due at the moment [at], not set afterwards.
+  bool wasDue(DateTime at) => !(since?.isAfter(at) ?? false);
 
   /// Seeded into every new family (named in the creator's language);
   /// editable from Family → Meal times. Values are translation keys.

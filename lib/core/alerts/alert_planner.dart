@@ -67,8 +67,8 @@ class AlertPlanner {
 
   /// Slots of [dateKey] that are past `time + grace` with no entry.
   /// [slotInstant] turns a slot's minutes into the real moment it happened
-  /// (in the patient's timezone), to skip doses of a medicine added later,
-  /// and anything from before the family itself was set up ([since]).
+  /// (in the patient's timezone), to skip what was only added, moved or
+  /// resumed later, and anything from before the family itself was set up ([since]).
   /// [nowMinutes] counts from [dateKey]'s midnight; see [daysToCheck].
   static List<MissedSlot> findMissed({
     required List<MedicineModel> medicines,
@@ -82,12 +82,13 @@ class AlertPlanner {
   }) {
     final taken = {for (final l in logs) l.id};
     final out = <MissedSlot>[];
-    void consider(MissedSlot s, {DateTime? createdAt}) {
+    void consider(MissedSlot s, bool Function(DateTime at) wasDue) {
       final deadline = s.slotMinutes + grace.of(s.type);
       // Same rule as the Today screen: still "due" up to and including the deadline.
       if (deadline >= nowMinutes || deadline <= nowMinutes - lookback.inMinutes) return;
       if (taken.contains(s.logId(dateKey))) return;
-      if ([?createdAt, ?since].any((t) => t.isAfter(slotInstant(s.slotMinutes)))) return;
+      final at = slotInstant(s.slotMinutes);
+      if (!wasDue(at) || (since?.isAfter(at) ?? false)) return;
       out.add(s);
     }
 
@@ -101,12 +102,15 @@ class AlertPlanner {
             detail: m.dosage.isEmpty ? null : m.dosage,
             slotMinutes: t,
           ),
-          createdAt: m.createdAt,
+          (at) => m.wasDue(t, at),
         );
       }
     }
     for (final meal in meals) {
-      consider(MissedSlot(type: LogType.meal, refId: meal.id, refName: meal.name, slotMinutes: meal.timeMinutes));
+      consider(
+        MissedSlot(type: LogType.meal, refId: meal.id, refName: meal.name, slotMinutes: meal.timeMinutes),
+        meal.wasDue,
+      );
     }
     return out;
   }

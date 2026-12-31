@@ -202,8 +202,8 @@ abstract class ReminderPlanner {
         for (var i = -1; i < repeatDays; i++) {
           final day = plusDays(now, i), key = TimeUtils.dateKey(day);
           if (!m.runsOn(key) || done.contains(p.logId(key))) continue;
-          // Added after that dose's time, so it was never due.
-          if (m.createdAt?.isAfter(at(day, t)) ?? false) continue;
+          // Added, moved or resumed after that time, so it was never due.
+          if (!m.wasDue(t, at(day, t))) continue;
           // Put off by the patient: the snooze rings instead.
           if (snoozes.any((s) => s.payload.logId(s.day) == p.logId(key))) continue;
           for (final (n, after) in repeatAfter.indexed) {
