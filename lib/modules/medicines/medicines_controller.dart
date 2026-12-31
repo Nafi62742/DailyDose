@@ -15,15 +15,11 @@ class MedicinesController extends GetxController {
 
   Future<void> setActive(MedicineModel m, bool active) => s.medicineRepo.setActive(s.familyId, m.id, active);
 
-  /// Asks first; returns true if the medicine was deleted.
-  Future<bool> confirmDelete(MedicineModel m) async {
-    final ok = await confirmDialog(
-      title: 'med_delete_title'.trParams({'name': m.name}),
-      body: 'med_delete_body'.tr,
-      confirmLabel: 'delete'.tr,
-    );
-    if (!ok) return false;
-    await s.medicineRepo.delete(s.familyId, m.id);
-    return true;
-  }
+  Future<bool> confirmDelete(MedicineModel m) => confirmDialog(
+    title: 'med_delete_title'.trParams({'name': m.name}),
+    body: 'med_delete_body'.tr,
+    confirmLabel: 'delete'.tr,
+  );
+
+  Future<void> delete(MedicineModel m) => s.medicineRepo.delete(s.familyId, m.id);
 }
