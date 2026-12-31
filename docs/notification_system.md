@@ -78,8 +78,9 @@ the result.
 
 ### When a dose counts as missed
 
-A dose is missed once its time plus the family's grace period has passed with
-no entry. Rules in `AlertPlanner`:
+A dose is missed once its time plus the family's grace period (`Grace`: 15
+minutes for medicines and 2 hours for meals, unless changed) has passed with no
+entry. Rules in `AlertPlanner`:
 
 - **Late-night doses:** an 11:45 PM dose with 30 minutes' grace is only missed
   after midnight. So early in the day phones check yesterday as well as today

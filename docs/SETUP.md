@@ -138,8 +138,8 @@ Tell Claude it's done. The new Firebase config gets committed on a
 5. Mom taps **Taken / Ate** (or *Skip*) in the app, or **Taken** right on
    the reminder. Everyone else gets an alert: within seconds if their app is
    open, otherwise within about 15–30 minutes. If an item isn't marked within
-   the grace period (default 30 min, changeable under Family →
-   Notifications), everyone — Mom included — gets a "hasn't taken…" alert.
+   the grace period (15 minutes for medicines and 2 hours for meals,
+   changeable under Family → Notifications), everyone — Mom included — gets a "hasn't taken…" alert.
 
 A family member can also tap *Taken* on Mom's behalf (e.g. she told you on
 the phone); the alert then says "marked by <name>".

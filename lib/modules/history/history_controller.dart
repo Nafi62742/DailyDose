@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/utils/schedule_builder.dart';
 import '../../core/utils/time_utils.dart';
+import '../../data/models/grace.dart';
 import '../../data/models/log_model.dart';
 import '../shell/session_controller.dart';
 
@@ -71,7 +72,7 @@ class HistoryController extends GetxController {
   }
 
   DaySummary _summarize(String key, List<LogModel> l) =>
-      DaySummary(key, buildSchedule(medicines: const [], meals: const [], logs: l, nowMinutes: null, graceMinutes: 0));
+      DaySummary(key, buildSchedule(medicines: const [], meals: const [], logs: l, nowMinutes: null, grace: const Grace()));
 
   /// Share of scheduled medicine doses that were taken, over the window.
   double? get medicineAdherence {

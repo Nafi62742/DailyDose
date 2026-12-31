@@ -14,7 +14,7 @@ enum LogStatus {
   /// Deliberately skipped (e.g. doctor said so, not hungry).
   skipped,
 
-  /// Written by the server when the grace period passed with no entry.
+  /// Written by any phone when the grace period passed with no entry.
   missed;
 
   static LogStatus parse(String? v) => switch (v) {

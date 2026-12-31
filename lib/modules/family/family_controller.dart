@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/net_error.dart';
 import '../../core/utils/time_utils.dart';
+import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/member_model.dart';
 import '../../widgets/feedback.dart';
@@ -23,7 +24,10 @@ class FamilyController extends GetxController {
   final remindersOn = true.obs;
   final repeatOn = true.obs;
 
-  static const graceOptions = [15, 30, 45, 60, 90, 120];
+  static const graceOptions = {
+    LogType.medicine: [15, 30, 45, 60, 90, 120],
+    LogType.meal: [30, 60, 90, 120, 180],
+  };
 
   @override
   void onInit() {
@@ -61,7 +65,9 @@ class FamilyController extends GetxController {
     await s.setRepeatReminders(v);
   }
 
-  Future<void> setGrace(int minutes) => s.familyRepo.updateFamily(s.familyId, {'graceMinutes': minutes});
+  Future<void> setGrace(LogType type, int minutes) => s.familyRepo.updateFamily(s.familyId, {
+    type == LogType.meal ? 'mealGraceMinutes' : 'medicineGraceMinutes': minutes,
+  });
 
   Future<void> editName() async {
     final ctrl = TextEditingController(text: s.myName.value);

@@ -1,9 +1,12 @@
 import 'package:dailydose/core/alerts/reminder_planner.dart';
 import 'package:dailydose/core/utils/schedule_builder.dart';
+import 'package:dailydose/data/models/grace.dart';
 import 'package:dailydose/data/models/log_model.dart';
 import 'package:dailydose/data/models/meal_model.dart';
 import 'package:dailydose/data/models/medicine_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const _grace30 = Grace(medicine: 30, meal: 30);
 
 void main() {
   const med = MedicineModel(id: 'm', name: 'Pill', dosage: '5 mg', times: [480]);
@@ -104,7 +107,7 @@ void main() {
         logs: logs,
         now: now,
         midnight: midnight,
-        graceMinutes: 30,
+        grace: _grace30,
         since: since,
       ))
         s.state,

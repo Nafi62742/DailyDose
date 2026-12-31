@@ -1,3 +1,4 @@
+import '../../data/models/grace.dart';
 import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
@@ -42,14 +43,14 @@ List<ScheduleSlot> buildSchedule({
   required List<MealModel> meals,
   required List<LogModel> logs,
   required int? nowMinutes,
-  required int graceMinutes,
+  required Grace grace,
   String? day,
 }) {
   final byId = {for (final l in logs) l.id: l};
   final dateKey = day ?? (logs.isEmpty ? '' : logs.first.dateKey);
   final slots = <ScheduleSlot>[];
 
-  SlotState stateFor(LogModel? log, int minutes) {
+  SlotState stateFor(LogModel? log, LogType type, int minutes) {
     if (log != null) {
       return switch (log.status) {
         LogStatus.taken => SlotState.taken,
@@ -59,7 +60,7 @@ List<ScheduleSlot> buildSchedule({
     }
     if (nowMinutes == null) return SlotState.missed;
     if (nowMinutes < minutes - 15) return SlotState.upcoming;
-    if (nowMinutes <= minutes + graceMinutes) return SlotState.due;
+    if (nowMinutes <= minutes + grace.of(type)) return SlotState.due;
     return SlotState.late;
   }
 
@@ -88,7 +89,7 @@ List<ScheduleSlot> buildSchedule({
           detail: m.subtitle.isEmpty ? null : m.subtitle,
           minutes: t,
           log: log,
-          state: stateFor(log, t),
+          state: stateFor(log, LogType.medicine, t),
         ),
       );
     }
@@ -102,7 +103,7 @@ List<ScheduleSlot> buildSchedule({
         title: meal.name,
         minutes: meal.timeMinutes,
         log: log,
-        state: stateFor(log, meal.timeMinutes),
+        state: stateFor(log, LogType.meal, meal.timeMinutes),
       ),
     );
   }
@@ -119,7 +120,7 @@ List<ScheduleSlot> buildSchedule({
         detail: l.detail,
         minutes: l.slotMinutes,
         log: l,
-        state: stateFor(l, l.slotMinutes),
+        state: stateFor(l, l.type, l.slotMinutes),
       ),
     );
   }
@@ -145,10 +146,10 @@ List<ScheduleSlot> lastNightSlots({
   required List<LogModel> logs,
   required DateTime now,
   required DateTime midnight,
-  required int graceMinutes,
+  required Grace grace,
   DateTime? since,
 }) {
-  final days = AlertPlanner.daysToCheck(now, graceMinutes);
+  final days = AlertPlanner.daysToCheck(now, grace);
   if (days.length < 2) return const [];
   final (day, nowMinutes) = days.first;
   final key = TimeUtils.dateKey(day);
@@ -158,7 +159,7 @@ List<ScheduleSlot> lastNightSlots({
     meals: meals,
     logs: logs.where((l) => l.dateKey == key).toList(),
     nowMinutes: nowMinutes,
-    graceMinutes: graceMinutes,
+    grace: grace,
     day: key,
   ).where((s) {
     final log = s.log;

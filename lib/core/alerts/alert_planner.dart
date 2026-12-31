@@ -1,3 +1,4 @@
+import '../../data/models/grace.dart';
 import '../../data/models/log_model.dart';
 import '../../data/models/meal_model.dart';
 import '../../data/models/medicine_model.dart';
@@ -56,10 +57,10 @@ class AlertPlanner {
   /// The days to check at [now], each with the minutes passed since that
   /// day's midnight. Just after midnight that includes yesterday (at 00:15,
   /// 1455 minutes), whose late doses only run out of grace the next day.
-  static List<(DateTime, int)> daysToCheck(DateTime now, int graceMinutes) {
+  static List<(DateTime, int)> daysToCheck(DateTime now, Grace grace) {
     final minutes = now.hour * 60 + now.minute;
     return [
-      if (minutes < lookback.inMinutes + graceMinutes) (TimeUtils.dayBefore(now), minutes + 24 * 60),
+      if (minutes < lookback.inMinutes + grace.longest) (TimeUtils.dayBefore(now), minutes + 24 * 60),
       (now, minutes),
     ];
   }
@@ -75,14 +76,14 @@ class AlertPlanner {
     required List<LogModel> logs,
     required String dateKey,
     required int nowMinutes,
-    required int graceMinutes,
+    required Grace grace,
     required DateTime Function(int minutes) slotInstant,
     DateTime? since,
   }) {
     final taken = {for (final l in logs) l.id};
     final out = <MissedSlot>[];
     void consider(MissedSlot s, {DateTime? createdAt}) {
-      final deadline = s.slotMinutes + graceMinutes;
+      final deadline = s.slotMinutes + grace.of(s.type);
       // Same rule as the Today screen: still "due" up to and including the deadline.
       if (deadline >= nowMinutes || deadline <= nowMinutes - lookback.inMinutes) return;
       if (taken.contains(s.logId(dateKey))) return;
